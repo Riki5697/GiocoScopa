@@ -1,39 +1,17 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, useNavigate } from 'react-router';
+import { BrowserRouter, Routes, Route } from 'react-router';
+import Home from './pages/Home';
+import Authentication from './pages/Auth';
+import Game from './pages/Game.tsx';
 
 export default function App() {
   return (
     <BrowserRouter>
         <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/auth" element={<Authentication />} />
+            <Route path="/game" element={<Game />} />
         </Routes>
     </BrowserRouter>
-  );
-}
-
-function Home(){
-    let navigate = useNavigate();
-    return (
-        <>
-            <h1>it's time to go HOME</h1>
-            <button onClick={() => navigate("/login")}>Click me to go in Login</button>
-        </>
-     )
-}
-
-function Login(){
-     return (
-     <form>
-        <input type="text" placeholder='Suck my dick'></input>
-    </form>)
-}
-
-function Counter() {
-  const [count, setCount] = React.useState(0);
-  return (
-    <button onClick={() => setCount(count + 1)}>
-      You clicked me {count} times
-    </button>
   );
 }
