@@ -49,9 +49,6 @@ app.get('/', (_, res: Response) => {
 function cookieValidator(req: Request, res: Response, next: NextFunction) {
   const cookie = req.signedCookies.Login_token
 
-  const namecookie = cookieParser.JSONCookie(cookie)
-  console.log("cookie: " + namecookie + " namecookie: "+ namecookie)
-
   if(cookie === undefined)
     res.status(401).send("Accesso non valido")
   else
@@ -115,7 +112,7 @@ app.get("/api/auth/logout", cookieValidator, async (req:Request, res:Response) =
   try{
     res.cookie('Login_token', '', {
       maxAge: 0,
-      path: "/api"
+      path: "/"
     });
     res.status(200).send();
   }

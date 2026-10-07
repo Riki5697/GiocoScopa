@@ -9,7 +9,7 @@ export default function Authentication() {
 //e il server controlla se ti sei gia' loggato, tutto il resto dell'accesso lo controllo
 //dalle pagine principali
   return (
-    <div>
+    <div className='temp-css'>
       <div className="main">
         <input type="checkbox" id="chk" aria-hidden="true"/>  
         <Loginform />
