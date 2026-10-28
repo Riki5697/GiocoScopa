@@ -1,9 +1,14 @@
 import React from 'react';
-import { isCookie, useNavigate } from "react-router"
-export function NavigationBar () {
+import { useNavigate } from "react-router"
+
+interface InfoProp {
+    name?: String;
+}
+
+export function NavigationBar ({ name }:InfoProp) {
     let navigate = useNavigate();
     
-    const pushLogout = async () => {
+    const pushLogout:any = async () => {
         const response = await fetch('http://localhost:3000/api/auth/logout', {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },
@@ -26,6 +31,7 @@ export function NavigationBar () {
 
     return(
         <nav className="Topmenu">
+            Ciao, {name || "ospite"}
             <ul>
                 <li onClick={pushLogout}>Logout</li>
             </ul>

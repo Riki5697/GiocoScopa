@@ -1,32 +1,89 @@
-let roomSize = 0;
+import { Socket } from "socket.io";
+
+import { Room } from "./room_handler";
+import { Player } from "./player";
+
+let roomList = new Map<string, Room>();
+
 export default function connectionWebsocket(io:any){
     
-    io.on('connect', (socket:any) => {
+    io.once('connect', (socket:Socket) => {
         
-        console.log('a user connected: '+ socket.id);
-        //trasmette l'evento "hello" a tutti i client
-        //io.emit("hello", "world");
+       console.log('a user connected: '+ socket.id);
+       
+        //eventi creazione e join rooom
+        socket.on('create_room', (name_room:string, nickname:string) => { 
+            const player = new Player(socket.id, nickname);
+            try{
+                let createdRoom = new Room (nickname,name_room, 2, player);
+                roomList.set(name_room,createdRoom);
+                socket.join(name_room);
+            }catch(err)
+            {
+                socket.emit("throw_exception", err);
+                roomList.delete(name_room);
+            }
+        });
 
-        //eventi
-        socket.on('join_room', (something:any) => {
-            //console.log('user salam: ' + something);
-            if(roomSize < 2){
-                socket.join("room1")
-                console.log("eseguo: " + roomSize)
-                socket.emit("messageinroom", "sei entrato nella stanza room1")
-                roomSize++;
+        socket.on('join_room', (name_room:string, nickname:string) => {
+            let choicedRoom = roomList.get(name_room)
+            if(choicedRoom && choicedRoom.name == name_room && choicedRoom.roomsize > 0){
+                const player = new Player(socket.id, nickname);
+                socket.join(name_room);
+                choicedRoom.modifysize(player);
+                socket.emit("join_event_complete", "sei entrato nella stanza: " + name_room);
+                socket.to(name_room).emit("messageinroom_adversary",  "Nuovo sfidante entrato in stanza: "+ nickname);
+                
+                //la partita inizia quando si connette l'altro giocatore e arriva il messaggio di avvenuta entrata
+                choicedRoom.gamestate.init();
+                //aggiorna lo stato del tavolo
+                io.to(choicedRoom.name).emit('update_game_table', (choicedRoom.gamestate.table_state()))
+                //player1, do le sue carte e lo stato dell'avversario player2
+                socket.to(choicedRoom.name).emit('update_game_hand', (choicedRoom.gamestate.otherstate(nickname)))
+                //player2, do le sue carte e lo stato dell'avversario player1
+               socket.emit('update_game_hand', (choicedRoom.gamestate.newstate(nickname)))
             }
             else
-                console.log("Non puoi entrare")
+                socket.emit("throw_exception", "Accesso alla stanza non consentito")
         });
 
+        socket.on('update_list',() => {
+            socket.emit("updated_list", JSONroomMap(roomList))
+        })
+
         socket.on('send_message_in_room', (something:any) => {
-            socket.to("room1").emit("messageinroom", something)
+            socket.to("room1").emit("messageinroom", something);
         });
+
+        socket.on('play_card', (room_name:string, nickname:string, movement:string) =>{
+            let choicedRoom = roomList.get(room_name)
+            if(choicedRoom)
+            {
+                choicedRoom.gamestate.dothemove(nickname,movement);
+                io.to(choicedRoom.name).emit('update_game_table', (choicedRoom.gamestate.table_state()))
+                //devo aggiornare gli stati in modo da prendere i player corretti
+                socket.to(choicedRoom.name).emit('update_game_hand', (choicedRoom.gamestate.otherstate(nickname)))
+                //player2, do le sue carte e lo stato dell'avversario player1
+                socket.emit('update_game_hand', (choicedRoom.gamestate.newstate(nickname)))
+            }
+        })
+
+        //devo gestire tutti gli eventi per la partita, i giocatori e le carte
 
         socket.on('disconnect', (something:any) => {
             console.log('user disconnected');
-            roomSize--;
         });
-    }); 
+    });
+}
+
+function JSONroomMap(room_map:Map<string,Room>){
+    //costruisco una map solo con le informazioni sulla stanza
+    let temp_map = Array.from(room_map.entries()).map(([name_room, room]) => {
+            return {
+                name: name_room,
+                roomsize: room.roomsize,
+                host_name: room.creator_nickname
+            };
+        });
+    return JSON.stringify(temp_map)
 }

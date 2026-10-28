@@ -1,4 +1,4 @@
-import express, { Request, Response, NextFunction } from 'express';
+import express, { Request, Response, NextFunction, response } from 'express';
 import "dotenv/config"  //per importare il file .env per le variabili d'ambiente
 import cors from "cors";
 import {randomBytes} from "node:crypto"
@@ -123,10 +123,19 @@ app.get("/api/auth/logout", cookieValidator, async (req:Request, res:Response) =
 })
 
 //Home
-app.post("/api", cookieValidator, async (req:Request, res:Response) => {
+app.post("/api/home", cookieValidator, async (req:Request, res:Response) => {
   connectionWebsocket(io);  
   res.status(200).send()
     
+})
+
+app.post("/api/info", cookieValidator, async (req:Request, res:Response) => {
+  const tokenData = req.signedCookies.Login_token;
+    
+    res.status(200).json({
+      nickname: tokenData.nickname,
+    });
+
 })
 
 

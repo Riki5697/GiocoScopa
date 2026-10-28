@@ -1,12 +1,25 @@
 import React from 'react';
 import { NavigationBar } from "../component/navbar"
 import { useNavigate } from 'react-router';
+import { info_cookie } from "../component/logic_component/control_info"
 
 export default function Home() {
   const navigate = useNavigate();
+  
+  let [nickname,setNickname] = React.useState<String>()
+
+   React.useEffect(()=> {
+    async function loadNickname() {
+        setNickname(await info_cookie())
+    }
+     loadNickname()
+  }
+  ,[]);
+
   const pushlakers = async (e: React.MouseEvent) => {
     e.preventDefault();
-    const response = await fetch('http://localhost:3000/api', {
+   
+    const response = await fetch('http://localhost:3000/api/home', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -20,14 +33,14 @@ export default function Home() {
 
   return (
     <div className='temp-css'>
-      <NavigationBar/>
-      <div>
-        <div className="menu">
-          <button className="scopa-button" onClick={pushlakers}>Gioca a Scopa</button>
-        </div>
+      <NavigationBar name = {nickname}/>
+      <div className="menu">
+        <button className="create-button" onClick={pushlakers}>Crea o entra in una stanza</button>
+      </div>
         <div className='Scoreboard'>
         </div>
-      </div>
     </div>
   )
 }
+
+//<button className="join-button" onClick={pushlakers}>Entra in una stanza</button>

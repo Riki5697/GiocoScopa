@@ -40,7 +40,7 @@ body {
   justify-content: center;
   align-items: center;
   width: 100%;
-  min-height: 100vh; /*riempe la pagina*/
+  min-height: 100vh;
 }
 
 .main{
@@ -158,51 +158,42 @@ input{
 }
 
 /*Menu di gioco e bottoni*/
-
 .menu {
   position:relative;
+  display:grid;
   width:100%;
   height:100%;
+  justify-content: center;
   align-items: center;
+  gap: 10px;;
 }
 
-.scopa-button {
-  height:200px;
-  width:500px;
+.create-button, .join-button {
+  width: 400px;
+  height: 200px;
   background-color: darkblue;
-  text-align:center;
-  font-size:30px;
-  transition:0.5s;
-  color:orange;
-  font-family:Arial;
-  cursor:pointer;
+  text-align: center;
+  transition: 0.5s;
+  color: orange;
+  font-family: Arial;
+  font-size: 20px;
+  cursor: pointer;
   border-radius: 25px;
 }
 
-.scopa-button:hover {
+.create-button:hover {
   background:darkgreen;
   color:white;
 }
 
-.briscola-button:hover {
-  background:#027a00;
-  color:white;
+.join-button {
+  color:black;
+  background-color: #e61010;
 }
 
-.briscola-button {
-  height:200px;
-  width:500px;
-  position:relative;
-  bottom:320px;
-  right:240px;
-  text-align:center;
-  font-size:30px;
-  font-family:shadows into light;
-  color:black;
-   -webkit-transition:0.5s;
-  transition:0.5s;
-  cursor:pointer;
-  border-radius:25px;
+.join-button:hover {
+  background:#027a00;
+  color:white;
 }
 
 /* menu in alto */
@@ -242,6 +233,7 @@ input{
   transition: 0.5s;
 }
 
+
 /* Gestione carte */
 
 .card-container {
@@ -261,25 +253,12 @@ input{
 }
 
 /* Quando passo sul contenitore si attiva card-inner che ruota di 180degree*/
-.card-container:hover .card-inner {
-  transform: rotateY(180deg);
-}
 
 /**/
 .card-front, .card-back {
   position: absolute;
   width: 100%;
   height: 100%;
-  backface-visibility: hidden;
-}
-
-.card-back {
-  z-index: 2;
-  transform: rotateY(0deg);
-}
-
-.card-front {
-  transform: rotateY(180deg);
 }
 
 .card-img {
@@ -330,29 +309,43 @@ input{
 
 /* Carte al centro del tavolo e posizione del mazzo */
 /*CONTROLLARE SE SI PUO FARE COME LA PARTE PRECEDENTE*/
+
 .card-table {
-  flex: 1;
-  display: flex;
-  justify-content: center; 
-  align-items: center;
-  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; 
+  align-items: center; 
   width: 100%;
-  padding: 10px 0;
+  height: 200px;
+  margin: auto;
 }
 
-.all-cards {
+.card-table .all-cards {
+  grid-column: 2;
+  justify-self: start;
+  position: relative;
   display: flex;
-  gap: 15px;
   justify-content: center;
   align-items: center;
+  gap: 5px;
+  background-color: #6d6d6d;
+  border-radius: 5px;
+  border-color: #83e955;
+  border-style: solid ;
+  padding: 5px;
 }
 
-/*Posizione deck da cambiare in base a chi tocca mischiare il mazzo, controllare a maggior ragione se si puo' fare come la parte precedente*/
-.deck-pos {
-  position: absolute;
-  right: 0;
-  box-shadow: -3px 3px 0px rgba(0, 0, 0, 0.3), -6px 6px 0px rgba(0, 0, 0, 0.2);
-  border-radius: 12px;
+/*
+  Posizione deck da cambiare in base a chi tocca mischiare il mazzo, 
+  controllare a maggior ragione se si puo' fare come la parte precedente
+  in altri termini non deve far parte del dove vengono posizionate la carte
+*/
+.card-table .deck-pos {
+  grid-column: 3;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
 
 /* Lato giocatore */
@@ -401,4 +394,58 @@ input{
   font-weight: bold;
   font-size: 14px;
   color: #83e955;
+}
+
+/**LISTA STANZE**/
+
+.list-page{
+  display: flex;
+  
+  align-items: center;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.list-container{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 75%;
+}
+
+.table-room{
+  width: 60%;
+  height: 50vh;
+  border-radius: 10px;
+  border-style: solid;
+  border-color: color-mix(in srgb, #000 40%, #ffff00 60%);
+  color:#000000;
+  background-color: #fff;
+  text-align: center;
+  border-collapse:collapse; 
+  overflow: scroll;
+}
+
+.table-room tr{
+  transition: 0.5s;
+  border: 1px solid;
+}
+
+.table-room tr:hover{
+  background-color: #ffff99;
+}
+
+.table-room th{
+  height: 12%;
+  align-items: center;
+  justify-items: center;
+}
+
+.button-reload{
+  width: 25px;
+  height: 25px;
+  background: url(img/reload.jpg);
+  background-size: contain no-repeat;
+  border-radius: 20px;
 }

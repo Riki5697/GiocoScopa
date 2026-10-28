@@ -1,73 +1,192 @@
 import React from 'react';
-import { NavigationBar } from "../component/navbar";
 import { useNavigate } from 'react-router';
-import { io } from 'socket.io-client';
-import { Socket } from 'socket.io';
+import { io, Socket } from 'socket.io-client';
 import Grid from '../component/game_component/grid';
+import { info_cookie } from "../component/logic_component/control_info"
+import { NavigationBar } from "../component/navbar"
+import ListItem from '../component/list';
 
+interface Card_info{
+    suit:string;
+    number:number;
+}
+
+interface RoomData {
+  name: string;
+  roomsize: number;
+  creator_nick: string;
+}
+
+interface table_state{
+    tables : Card_info[],
+    decks  : number
+}
+
+interface player_state{
+    taken_cards : number,
+    hand_cards : Card_info[],
+    adversary_cards : number
+}
 
 export default function Game() {
 
-  const socketInstance = React.useRef<Socket>(null)
-  let [message,setmessage] = React.useState('')
-  let [messagesend,setmessagesend] = React.useState('')
-    
-  const navigate = useNavigate();  
-  let socket:any = null;
-  try{
-    React.useEffect(() => {
-      socket = io('ws://localhost:3000')
-      //Questi sono eventi in cui il client rimane in ascolto in caso di emit da parte del server
-      socket.on('connect', () => {
-        console.log("connected")
-      })
-
-       socket.on('messageinroom', (message:any) => {
-        setmessage('')
-        setmessage(message)
-        console.log(message)
-      })
-
-      socket.on('disconnect', () => {
-          console.log("disconnected")
-      })
-
-      socketInstance.current = socket
-
-      return () => {
-        socket.off();
-        socket.disconnect()
-      }
-    }, [])
-
-  }catch(err){
-    console.log("ERRORE: "+ err)
-  }
+   let [nickname,setNickname] = React.useState<string>()
   
-  const pushJackers = async (e: React.MouseEvent) => {
-    //in questo caso emit legge il nome dell'evento (salam) e lo manda al server
-    //il server capisce quale evento e' stato chiamato ed esegue l'evento che è
-    //associato a "salam"
+     React.useEffect(()=> {
+      async function loadNickname() {
+          setNickname(await info_cookie())
+      }
+       loadNickname()
+    }
+    ,[]);
+
+  const socketInstance = React.useRef<Socket>(null);
+  let [messagesend,setmessagesend] = React.useState('');
+  let [lista,setlista] = React.useState(true);
+  let [rooms, setrooms] = React.useState<RoomData[]>();
+
+  let [selectedroom, setselectedroom] = React.useState<string>("");
+  let [state_table, set_state_table] = React.useState<table_state>();
+  let [state_hand, set_state_hand] = React.useState<player_state>();
+
+  const navigate = useNavigate()
+    
+  let socket:any = null
+    React.useEffect(() => {
+      if(!socketInstance.current)
+      {
+        socket = io('ws://localhost:3000')
+        socketInstance.current = socket
+  
+        //Questi sono eventi in cui il client rimane in ascolto in caso di emit da parte del server
+        socket.on('connect', () => {
+          console.log("connected")
+          socket.emit("update_list")
+        })
+
+        socket.on("connect_error", (err:any) => {
+          // the reason of the error, for example "xhr poll error"
+          console.log(err.message);
+
+          // some additional description, for example the status code of the initial HTTP response
+          console.log(err.description);
+
+          // some additional context, for example the XMLHttpRequest object
+          console.log(err.context);
+        });
+
+        socket.on('throw_exception',(error_message:string) => {
+          alert(error_message)
+          console.log(error_message)
+          //process.exit(1);
+        })
+
+        socket.on("updated_list", (list:any) => {
+          let jsonedlist = JSON.parse(list);
+          //console.log(jsonedlist)
+          setrooms(jsonedlist)
+        })
+        
+        socket.on('join_event_complete',(message:string) => {
+          setlista(false);
+          alert(message)
+          //process.exit(1);
+        })
+
+        socket.on('messageinroom_adversary', (message:any) => {
+          setlista(false);
+          alert(message);
+          console.log(message);
+        })
+        
+        socket.on('messageinroom', (message:string) => {
+          setmessagesend('')
+          setmessagesend(message)
+          console.log(message)
+        })
+        
+        //aggiorna lo stato del tavolo
+        socket.on("update_game_table", (new_state:table_state) => {
+           set_state_table(new_state)
+        })
+
+        //aggiorna lo stato della mano di tutti
+        socket.on("update_game_hand", (new_state:player_state) => {
+           set_state_hand(new_state)
+        })
+
+          socket.on('disconnect', () => {
+              console.log("disconnected")
+          })
+        }
+        return () => {
+          socket.off();
+          socket.disconnect()
+        }
+      }, [])
+  
+
+    const CreaStanza = async (e: React.MouseEvent) => {
       e.preventDefault();
-      socketInstance.current!!.emit("join_room", messagesend)
-      //socketInstance.current!!.emit('evento_creato','messaggio ricevuto')
+      socketInstance.current!!.emit("create_room", messagesend, nickname)
+      setselectedroom(messagesend)
     }
 
-    const sendmessage = async (e: React.MouseEvent) => {
+    const EntraStanza = async (e: React.MouseEvent, room_name:string) => {
       e.preventDefault();
-      socketInstance.current!!.emit("send_message_in_room", messagesend)
+      socketInstance.current!!.emit("join_room", room_name, nickname);
+      setselectedroom(room_name)
     }
- 
-  return (
-    <div>
-      <div>
-        <Grid/>
-      </div>
-    </div> 
-  )
+
+    const reloadlist = async (e: React.MouseEvent) => {
+      e.preventDefault();
+      socketInstance.current!!.emit("update_list")
+    }
+
+    //il giocatore manda il nome della stanza in cui si trova 
+    const GiocaCarta = async (e: React.MouseEvent, movement:string) => {
+      e.preventDefault();
+      console.log(selectedroom);
+      socketInstance.current!!.emit("play_card", selectedroom, nickname, movement);
+    }
+
+  switch(lista)
+  {
+    case true:
+      {
+        return (
+          <div className='list-page'>
+            <div>
+              <NavigationBar name = {nickname}/>
+            </div>
+            <input value={messagesend} className="testo" type="text" placeholder='Inserisci nome della stanza che vuoi creare' onChange={(e) => setmessagesend(e.target.value)}/>
+            <button onClick={reloadlist} className='button-reload'/>
+            <div className='list-container'>
+              <table className='table-room'>
+                <thead>
+                  <tr>
+                    <th>Nome Stanza</th>
+                    <th>Creata dal giocatore</th>
+                    <th>Posti Disponibili</th>
+                    <th><button onClick={CreaStanza}>Crea Stanza</button></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ListItem roomslist = {rooms} joinCallback = {EntraStanza}/>
+                </tbody>
+                <tfoot></tfoot>
+              </table>
+            </div>
+          </div> 
+        )
+      }
+  case false:
+    {
+      return (
+        <div>
+          <Grid table_card = {state_table} player_hand = {state_hand} playcardCallback={GiocaCarta}/>
+        </div>
+      )
+    }
+  }
 }
-
-/* <input value={message} className="testo" type="text" onChange={(e) => setmessage(e.target.value)}/>
-          <button id="button-message" className="scopa-button" onClick={pushJackers}>Hello, World!</button>
-          <input value={messagesend} className="testo" type="text" onChange={(e) => setmessagesend(e.target.value)}/>
-          <button id="button-message" className="" onClick={sendmessage}>Manda sto messaggio!</button> */
