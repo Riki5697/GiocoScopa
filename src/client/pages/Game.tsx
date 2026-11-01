@@ -28,6 +28,12 @@ interface player_state{
     adversary_cards : number
 }
 
+interface end_game{
+  cards_number:number,
+  gold_number:number,
+  settebello:boolean,
+}
+
 export default function Game() {
 
    let [nickname,setNickname] = React.useState<string>()
@@ -42,12 +48,15 @@ export default function Game() {
 
   const socketInstance = React.useRef<Socket>(null);
   let [messagesend,setmessagesend] = React.useState('');
-  let [lista,setlista] = React.useState(true);
+  let [lista,setlista] = React.useState<Boolean | null>(true);
   let [rooms, setrooms] = React.useState<RoomData[]>();
 
   let [selectedroom, setselectedroom] = React.useState<string>("");
   let [state_table, set_state_table] = React.useState<table_state>();
   let [state_hand, set_state_hand] = React.useState<player_state>();
+
+  let [end_game_player, set_end_game_player] = React.useState<end_game>();
+  let [end_game_adversary, set_end_game_adversary] = React.useState<end_game>();
 
   const navigate = useNavigate()
     
@@ -115,7 +124,12 @@ export default function Game() {
            set_state_hand(new_state)
         })
 
-          socket.on('disconnect', () => {
+        //gestione punti, devo mettere anche la navigazione alla pagina principale
+        socket.on("finish_game", () => {
+          setlista(null);
+        })
+
+        socket.on('disconnect', () => {
               console.log("disconnected")
           })
         }
@@ -125,7 +139,8 @@ export default function Game() {
         }
       }, [])
   
-
+    
+    //comandi per la stanza e il gioco
     const CreaStanza = async (e: React.MouseEvent) => {
       e.preventDefault();
       socketInstance.current!!.emit("create_room", messagesend, nickname)
@@ -140,20 +155,18 @@ export default function Game() {
 
     const reloadlist = async (e: React.MouseEvent) => {
       e.preventDefault();
-      socketInstance.current!!.emit("update_list")
+      socketInstance.current!!.emit("update_list");
     }
 
     //il giocatore manda il nome della stanza in cui si trova 
-    const GiocaCarta = async (e: React.MouseEvent, movement:string) => {
+    const GiocaCarta = async (e: React.MouseEvent, movement:string, selected_cards?:string) => {
       e.preventDefault();
-      console.log(selectedroom);
-      socketInstance.current!!.emit("play_card", selectedroom, nickname, movement);
+      console.log(selected_cards);
+      socketInstance.current!!.emit("play_card", selectedroom, nickname, movement, selected_cards);
     }
 
-  switch(lista)
+  if(lista)
   {
-    case true:
-      {
         return (
           <div className='list-page'>
             <div>
@@ -179,14 +192,66 @@ export default function Game() {
             </div>
           </div> 
         )
-      }
-  case false:
-    {
+  }
+  else if(lista == false)
+  {
       return (
         <div>
           <Grid table_card = {state_table} player_hand = {state_hand} playcardCallback={GiocaCarta}/>
         </div>
       )
-    }
+   }
+
+  if(!end_game_player && !end_game_adversary)
+  {
+    return(
+      <div className='list-page'>
+        <div>
+          <NavigationBar name={nickname}/>
+        </div>
+        
+        <div>
+          Epilogo Partita
+         <table className='table-room'>
+            <thead></thead>
+            <tbody>
+              <tr>
+                <td>Punti amico</td>
+                <td>Carte</td>
+                <td>Punti avversario</td>
+              </tr>
+              <tr>
+                <td>Punti amico</td>
+                <td>Denari</td>
+                <td>Punti avversario</td>
+              </tr>
+              <tr>
+                <td>Punti amico</td>
+                <td>Settebello</td>
+                <td>Punti avversario</td>
+              </tr>
+              <tr>
+                <td>Punti amico</td>
+                <td>Settanta</td>
+                <td>Punti avversario</td>
+              </tr>
+              <tr>
+                <td>Punti amico</td>
+                <td>Scopa</td>
+                <td>Punti avversario</td>
+              </tr>
+              <tr>
+                <td>Punti amico</td>
+                <td>Complessivo Punti</td>
+                <td>Punti avversario</td>
+              </tr>
+            </tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        
+      </div>
+    )
   }
 }
+

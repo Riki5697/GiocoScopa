@@ -4,6 +4,7 @@ import { Room } from "./room_handler";
 import { Player } from "./player";
 
 let roomList = new Map<string, Room>();
+let playerList = new Map<string, Player>();
 
 export default function connectionWebsocket(io:any){
     
@@ -14,6 +15,7 @@ export default function connectionWebsocket(io:any){
         //eventi creazione e join rooom
         socket.on('create_room', (name_room:string, nickname:string) => { 
             const player = new Player(socket.id, nickname);
+            playerList.set(socket.id, player);
             try{
                 let createdRoom = new Room (nickname,name_room, 2, player);
                 roomList.set(name_room,createdRoom);
@@ -29,6 +31,7 @@ export default function connectionWebsocket(io:any){
             let choicedRoom = roomList.get(name_room)
             if(choicedRoom && choicedRoom.name == name_room && choicedRoom.roomsize > 0){
                 const player = new Player(socket.id, nickname);
+                playerList.set(socket.id, player);
                 socket.join(name_room);
                 choicedRoom.modifysize(player);
                 socket.emit("join_event_complete", "sei entrato nella stanza: " + name_room);
@@ -55,25 +58,49 @@ export default function connectionWebsocket(io:any){
             socket.to("room1").emit("messageinroom", something);
         });
 
-        socket.on('play_card', (room_name:string, nickname:string, movement:string) =>{
+        socket.on('play_card',async (room_name:string, nickname:string, movement:string, selected_cards:string) =>{
             let choicedRoom = roomList.get(room_name)
+            //let choiced_player = playerList.get(socket.id);
             if(choicedRoom)
             {
-                choicedRoom.gamestate.dothemove(nickname,movement);
+                choicedRoom.gamestate.dothemove(nickname,movement,selected_cards);
                 io.to(choicedRoom.name).emit('update_game_table', (choicedRoom.gamestate.table_state()))
                 //devo aggiornare gli stati in modo da prendere i player corretti
                 socket.to(choicedRoom.name).emit('update_game_hand', (choicedRoom.gamestate.otherstate(nickname)))
                 //player2, do le sue carte e lo stato dell'avversario player1
                 socket.emit('update_game_hand', (choicedRoom.gamestate.newstate(nickname)))
+                
+                //non e' conteggio_punti ma devo restituire le info su chi ha vinto/perso o pareggiato
+                if(choicedRoom.gamestate.info_game === "Finita")
+                {
+                    roomList.delete(choicedRoom.name);
+                    let something = await io.in(choicedRoom.name).fetchSockets();
+
+                    
+                    for (const socket of something) {
+                        console.log(socket.id);
+                        
+                    }
+                    //choicedRoom.gamestate.conteggio_punti();
+                    io.to(choicedRoom.name).emit('finish_game', ("ciao"));
+                    //io.in(choicedRoom.name).disconnectSockets();
+                }
             }
         })
 
-        //devo gestire tutti gli eventi per la partita, i giocatori e le carte
-
+        //evento di disconnessione
         socket.on('disconnect', (something:any) => {
             console.log('user disconnected');
         });
     });
+}
+
+interface endgame_stats{
+    point_cards:number,
+    point_gold:number,
+    point_settebello:boolean,
+    point_settanta:boolean,
+    point_scopa:number
 }
 
 function JSONroomMap(room_map:Map<string,Room>){
@@ -85,5 +112,6 @@ function JSONroomMap(room_map:Map<string,Room>){
                 host_name: room.creator_nickname
             };
         });
+
     return JSON.stringify(temp_map)
 }

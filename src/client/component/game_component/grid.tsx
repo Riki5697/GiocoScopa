@@ -20,23 +20,20 @@ interface player_state{
 interface PropsGameState{
   table_card? : table_state,
   player_hand? : player_state,
-  playcardCallback:(e: React.MouseEvent, movement:string) => void;
+  playcardCallback:(e: React.MouseEvent, movement:string, selected_cards:string) => void;
 }
 
 export default function Grid({table_card, player_hand, playcardCallback}:PropsGameState) {
   
   // This holds the selected values
-  const [selectedcards, setColors] = React.useState<Card_info[]>();
-
-  let div = document.getElementById("all-cards");
-
-  if(div)
-  div.addEventListener('contextmenu', () => {
-    console.log('Right clicked!');
-  });
+  let card_selected:Card_info[] = [];
   
-  const Handle_multiple_cards = async(e:React.MouseEvent) => {
-
+  const Handle_multiple_cards = (e:React.MouseEvent, info:Card_info) => {
+    e.preventDefault();
+    if(!card_selected.find((card) => card === info))
+      card_selected.push(info);
+    else
+      card_selected = card_selected.filter((card) => card !== info)
   }
 
   
@@ -58,10 +55,10 @@ export default function Grid({table_card, player_hand, playcardCallback}:PropsGa
       </div>
 
       <div className='card-table'>
-        <div id='all-cards' className='all-cards' onClick={handleClick}>
+        <div className='all-cards'>
         {
           table_card?.tables.map((info,id) => (
-            <div key = {id} onClick={Handle_multiple_cards}>
+            <div key = {id} onContextMenu={(e) => Handle_multiple_cards(e,info)}>
               <Card suit = {info.suit} number = {info.number}/>
             </div>
           ))
@@ -77,7 +74,7 @@ export default function Grid({table_card, player_hand, playcardCallback}:PropsGa
         <div className='player-hand'>
         {
             player_hand?.hand_cards.map((info,id) => (
-              <div key = {id} onClick={(e:React.MouseEvent) => playcardCallback(e,infotoJSONstring(info.number, info.suit))}>
+              <div key = {id} onClick={(e:React.MouseEvent) => playcardCallback(e, infotoJSONstring(info.number, info.suit), JSON.stringify(card_selected))}>
                 <Card suit = {info.suit} number = {info.number}/>
               </div>
             ))
