@@ -6,6 +6,15 @@ import { Player } from "./player";
 let roomList = new Map<string, Room>();
 let playerList = new Map<string, Player>();
 
+interface endgame_stats{
+    player_name:string,
+    point_cards:number,
+    point_gold:number,
+    point_settebello:boolean,
+    point_settanta:boolean,
+    point_scopa:number
+}
+
 export default function connectionWebsocket(io:any){
     
     io.once('connect', (socket:Socket) => {
@@ -75,15 +84,16 @@ export default function connectionWebsocket(io:any){
                 {
                     roomList.delete(choicedRoom.name);
                     let something = await io.in(choicedRoom.name).fetchSockets();
-
-                    
-                    for (const socket of something) {
-                        console.log(socket.id);
-                        
+                
+                    for (const nextsocket of something) {
+                        if(nextsocket.id !== socket.id)
+                        {
+                            let stat_player1 = playerList.get(socket.id)!.conteggio_punti();
+                            let stat_player2 = playerList.get(nextsocket.id)!.conteggio_punti();
+                            io.to(socket.id).emit('finish_game', stat_player1, stat_player2);
+                            io.to(nextsocket.id).emit('finish_game', stat_player2, stat_player1);
+                        }
                     }
-                    //choicedRoom.gamestate.conteggio_punti();
-                    io.to(choicedRoom.name).emit('finish_game', ("ciao"));
-                    //io.in(choicedRoom.name).disconnectSockets();
                 }
             }
         })
@@ -95,13 +105,7 @@ export default function connectionWebsocket(io:any){
     });
 }
 
-interface endgame_stats{
-    point_cards:number,
-    point_gold:number,
-    point_settebello:boolean,
-    point_settanta:boolean,
-    point_scopa:number
-}
+
 
 function JSONroomMap(room_map:Map<string,Room>){
     //costruisco una map solo con le informazioni sulla stanza

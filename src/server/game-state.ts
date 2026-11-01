@@ -17,6 +17,7 @@ interface player_state{
 }
 
 interface endgame_stats{
+    player_name:string,
     point_cards:number,
     point_gold:number,
     point_settebello:boolean,
@@ -302,46 +303,5 @@ export class gamestate{
         return cardselected;
     }
 
-    //controllare se tutti i punteggi vengono contati
-    public conteggio_punti(player_count:Player){
 
-        //punto di denari
-        let number_gold_player = 0;
-        for(let i=0; i < player_count.player_taken_cards.length; i++)
-            if(player_count.player_taken_cards[i].suit == "Denari")
-                number_gold_player++;
-
-        //punto sette bello 
-        let settebello_player = false;
-        if(player_count.player_taken_cards.find((card)=> card.suit == "Denari" && card.number == 7))
-            settebello_player = true;
-
-        //Settanta => controllo delle carte con il numero sette, se sono pari si controlla fino agli assi
-        let settanta_player = false, card_found_settanta = 0;
-        for(let cardnumber_to_control = 7; cardnumber_to_control > 1 && settanta_player == false;cardnumber_to_control--)
-        {
-            for(let i = 0;i<player_count.player_taken_cards.length; i++)
-            {
-                if(player_count.player_taken_cards[i].number == cardnumber_to_control)
-                {
-                    card_found_settanta++;
-                }    
-            }
-            if(card_found_settanta > 2)
-            {
-                settanta_player = true;
-                break;
-            }               
-        }
-
-        let stats:endgame_stats = {
-            point_cards: player_count.player_taken_cards.length,
-            point_gold: number_gold_player,
-            point_settebello: settebello_player,
-            point_settanta: settanta_player,
-            point_scopa: player_count.scopa_point
-        }
-
-        return stats;
-    }
 }

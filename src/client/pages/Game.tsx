@@ -28,10 +28,13 @@ interface player_state{
     adversary_cards : number
 }
 
-interface end_game{
-  cards_number:number,
-  gold_number:number,
-  settebello:boolean,
+interface endgame_stats{
+    player_name:string,
+    point_cards:number,
+    point_gold:number,
+    point_settebello:boolean,
+    point_settanta:boolean,
+    point_scopa:number
 }
 
 export default function Game() {
@@ -55,8 +58,8 @@ export default function Game() {
   let [state_table, set_state_table] = React.useState<table_state>();
   let [state_hand, set_state_hand] = React.useState<player_state>();
 
-  let [end_game_player, set_end_game_player] = React.useState<end_game>();
-  let [end_game_adversary, set_end_game_adversary] = React.useState<end_game>();
+  let [end_game_player, set_end_game_player] = React.useState<endgame_stats>();
+  let [end_game_adversary, set_end_game_adversary] = React.useState<endgame_stats>();
 
   const navigate = useNavigate()
     
@@ -125,8 +128,10 @@ export default function Game() {
         })
 
         //gestione punti, devo mettere anche la navigazione alla pagina principale
-        socket.on("finish_game", () => {
+        socket.on("finish_game", (first_stat:endgame_stats, second_stat:endgame_stats) => {
           setlista(null);
+          set_end_game_player(first_stat);
+          set_end_game_adversary(second_stat);
         })
 
         socket.on('disconnect', () => {
