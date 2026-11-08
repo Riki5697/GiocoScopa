@@ -13,16 +13,12 @@ interface table_state{
 interface player_state{
     taken_cards : number,
     hand_cards : Card_info[],
-    adversary_cards : number
-}
-
-interface endgame_stats{
-    player_name:string,
-    point_cards:number,
-    point_gold:number,
-    point_settebello:boolean,
-    point_settanta:boolean,
-    point_scopa:number
+    adversary_cards : number,
+    adversary_taken_cards:number,
+    adversary_dealer: boolean,
+    player_dealer :boolean,
+    adversary_scopa_cards:Card_info[],
+    player_scopa_cards:Card_info[]
 }
 
 export class gamestate{
@@ -72,16 +68,29 @@ export class gamestate{
             if(shifted_card)
                 this.table.push(shifted_card)
         }
-        
-        this.player1.turn=true;
+
+        //devo randomizzare il dealer
+        let randomnumber = Math.floor(Math.random() * 10 + 1)
+        if(randomnumber % 2 == 0)
+        {
+            this.player1!.card_dealer = true;
+            this.player1!.turn = false;
+            this.player2!.card_dealer = false;
+            this.player2!.turn = true;
+        }
+        else
+        {
+            this.player1!.card_dealer = false;
+            this.player1!.turn = true;
+            this.player2!.card_dealer = true;
+            this.player2!.turn = false;
+        }
+
         this.give_cards_to_player();
         /**
-         * COMANDO DI TESTING
-         */
-        this.deck = [];
-        /**
-         * COMANDO DI TESTING
-         */
+         * COMANDO DI TESTING */
+            this.deck = [];
+         /**/
         this.info_game = "in corso";
     }
 
@@ -104,20 +113,32 @@ export class gamestate{
 
     //Gestisce il tavolo e lo svolgersi della partita
     public table_state() : table_state{
-        let info:table_state = {
-            tables : this.table,
-            decks  : this.deck.length
-        }
-
         if(this.deck.length>0 && this.player1.player_hand.length == 0 && this.player2!.player_hand.length == 0)
             this.give_cards_to_player();
 
+        let info:table_state = {
+            tables : this.table,
+            decks  : this.deck.length
+        }       
+
+        //TODO: Sistemare la presa delle ultime carte
         if(this.deck.length == 0 && this.player1.player_hand.length == 0 && this.player2!.player_hand.length == 0)
         {
             //devo mettere in conto chi ha preso per ultimo le carte (ho inserito una variabile nei giocatori)
             this.info_game = "Finita"
 
-            //this.conteggio_punti();
+            if(this.table.length > 0)
+            {
+                if(this.player1.last_card_taken == true)
+                {
+                    this.player1.player_taken_cards = [...this.player1.player_taken_cards, ...this.table]
+                }
+                
+                if(this.player2?.last_card_taken == true)
+                {
+                    this.player2.player_taken_cards = [...this.player2?.player_taken_cards, ...this.table]
+                }
+            }
         }
 
         return info;
@@ -127,36 +148,41 @@ export class gamestate{
         return {
             taken_cards : player1.player_taken_cards.length,
             hand_cards : player1.player_hand,
-            adversary_cards: player2.player_hand.length
+            adversary_cards: player2.player_hand.length,
+            adversary_taken_cards: player2.player_taken_cards.length,
+            adversary_dealer: player2.card_dealer,
+            player_dealer: player1.card_dealer,
+            adversary_scopa_cards: player2.scopa_cardpoint,
+            player_scopa_cards :player1.scopa_cardpoint
         }
     }
 
-    public newstate(nickname:string) : player_state{
-        let playerupdate = this.searchplayerbynickname(nickname);
+    public newstate(id_player:string) : player_state{
+        let playerupdate = this.searchplayerbyID(id_player);
         let otherplayer = (playerupdate === this.player1) ? this.player2! : this.player1;
         return this.geninfo(playerupdate, otherplayer);
     }
 
-    public otherstate(nickname:string) : player_state{
-        let playerupdate = this.searchplayerbynickname(nickname);
+    public otherstate(id_player:string) : player_state{
+        let playerupdate = this.searchplayerbyID(id_player);
         let otherplayer = (playerupdate === this.player1) ? this.player2! : this.player1;
         return this.geninfo(otherplayer, playerupdate);
     }
 
-    public searchplayerbynickname(nickname:string):Player{
+    public searchplayerbyID(id_player:string):Player{
 
-        if(this.player1.nickname == nickname)
+        if(this.player1.id_player == id_player)
             return this.player1;
 
-        if(this.player2 != null && this.player2!.nickname == nickname)
+        if(this.player2 != null && this.player2!.id_player == id_player)
             return this.player2;
         
         throw new Error("invalid player");
     }
 
     //gestisce la mossa
-    public dothemove(nickname:string, movement:string, selected_cards:string){
-        let playermove:Player|undefined = this.searchplayerbynickname(nickname);
+    public dothemove(id_player:string, movement:string, selected_cards:string){
+        let playermove:Player|undefined = this.searchplayerbyID(id_player);
         let otherplayer:Player|undefined = (playermove === this.player1) ? this.player2 : this.player1;
         //devo controllare il turno e se la carta appartiene alla mano del giocatore
         if(playermove && otherplayer && playermove?.turn == true)
@@ -167,32 +193,58 @@ export class gamestate{
             const result = playermove.player_hand.find(card => card.number === newJSONmove.number && card.suit === newJSONmove.suit)
             if(result){
                 //prendo le carte oppure metto la carta sul tavolo
-                this.controlmove_takecard(result,playermove,otherplayer, selected_cards)
+                return this.controlmove_takecard(result,playermove,otherplayer, selected_cards)
             }
         }
         else
-            console.log("NON E' IL TUO TURNO");
+            return("NON E' IL TUO TURNO");
     }
 
     public controlmove_takecard(result:Card_info, player:Player,otherplayer:Player, selected_cards?:string){
         const take_card = this.table.find(card => card.number === result.number);
         let valori_possibili = this.all_possible_move().find(card => card === result.number);
+        let num_cards = 0;
+
+        for(let i=0; i<this.table.length;i++)
+        { 
+            if(this.table[i].number === result.number)
+                num_cards++;
+        }
         
-        /*
-            TODO: ultimo caso non preso in considerazione: quando a terra ci sono due carte 
-            con lo stesso numero, devo far scegliere all'utente quale vuole prendere.
-        */
-        if(take_card)
+        if(take_card && num_cards == 1)
         {
             player.player_hand = player.player_hand.filter((card) => card != result);
             player.player_taken_cards.push(result,take_card);
             this.table = this.table.filter((card) => card != take_card);
 
-            otherplayer.turn= true;
+            otherplayer.turn = true;
             otherplayer.last_card_taken = false;
 
             player.turn = false;          
             player.last_card_taken = true;
+        }
+        else if(num_cards>1 && selected_cards)
+        {
+            let newselectedcards = this.stringtocards(selected_cards);
+            if(this.verify_tablecard(newselectedcards))
+            {
+                player.player_hand = player.player_hand.filter((card) => card != result);
+                player.player_taken_cards.push(result);
+
+                for(let j=0; j<newselectedcards.length; j++)
+                {
+                    player.player_taken_cards.push(newselectedcards[j]);
+                    this.table = this.table.filter((card) => card.number != newselectedcards[j].number || card.suit != newselectedcards[j].suit);                 
+                }
+
+                otherplayer.turn = true;
+                otherplayer.last_card_taken = false;
+
+                player.turn = false;          
+                player.last_card_taken = true;
+            }
+            else
+                return("Mossa non valida")
         }
         else if(valori_possibili && selected_cards)
         {
@@ -221,12 +273,12 @@ export class gamestate{
                 player.last_card_taken = true;
             }
             else 
-                console.log("Mossa non valida")
+                return("Mossa non valida")
 
         }
-        else if(valori_possibili && !selected_cards)
+        else if((valori_possibili || num_cards>1) && !selected_cards)
         {
-            console.log("Con questa carta puoi prendere una combo: seleziona le carte")
+            return("Con questa carta puoi prendere una o piu' carte: seleziona le carta/e")
         }
         else
         {   
@@ -237,6 +289,11 @@ export class gamestate{
             otherplayer.turn = true;
             player.turn = false;
         }
+
+        if(this.table.length == 0)
+            player.scopa_cardpoint.push(result);
+
+        return null;
     }
 
     public all_possible_move()
@@ -244,7 +301,7 @@ export class gamestate{
         let somma = 0;
 
         let valori_possibili:number[] = [];
-        let valori_tavolo = this.table.map((card) => card.number).sort();
+        let valori_tavolo = this.table.map((card) => card.number).sort((a,b) => a - b);
 
         for(let i = 0; i < valori_tavolo.length; i++)
         {
@@ -258,14 +315,16 @@ export class gamestate{
                     if(somma <= 10)
                     {
                         valori_possibili.push(somma)
+                        let somma_prec = somma;
 
                         for(let k = j+1; k < valori_tavolo.length; k++)
                         {
+                             if(somma + valori_tavolo[k] > 10)
+                                somma = somma_prec;
                             if(somma + valori_tavolo[k] <= 10){
                                 somma += valori_tavolo[k];
                                 valori_possibili.push(somma)
                             }
-                            else break;
                         }
                     }
                     
@@ -280,14 +339,17 @@ export class gamestate{
     public verify_tablecard(selected_cards:Card_info[]){
         let temp_cards:Card_info[] = [];
 
-        for(let j=0; j<selected_cards.length; j++)
+        if(selected_cards.length != 0)
         {
-            if(this.table.find((card) => card.number == selected_cards[j].number && card.suit == selected_cards[j].suit))
-                temp_cards.push(selected_cards[j])
-        }
+            for(let j=0; j<selected_cards.length; j++)
+            {
+                if(this.table.find((card) => card.number == selected_cards[j].number && card.suit == selected_cards[j].suit))
+                    temp_cards.push(selected_cards[j])
+            }
 
-        if(temp_cards.length == selected_cards.length)
-            return true;
+            if(temp_cards.length == selected_cards.length)
+                return true;
+        }
         
         return false;
     }
@@ -298,10 +360,9 @@ export class gamestate{
         let cardselected:Card_info[] = [];
 
         for(let i=0; i < temp_card.length; i++)
-            cardselected[i] = temp_card[i];  
+            cardselected[i] = temp_card[i];
 
         return cardselected;
     }
-
 
 }

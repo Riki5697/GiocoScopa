@@ -1,0 +1,20 @@
+:root {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 209, 175, 16;
+  --background-end-rgb:0,0,0;
+}
+
+/*Body*/
+body {
+  color: rgb(var(--foreground-rgb));
+  font-family: "Arial";
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+  rgb(var(--background-start-rgb));
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+}

@@ -18,6 +18,6 @@ export class Room {
     //modificare la dimensione della stanza nel caso di un altro player
     public modifysize(player2:Player){
         this.roomsize--;
-        this.gamestate.add_player(player2)
+        this.gamestate.add_player(player2);
     }
 }

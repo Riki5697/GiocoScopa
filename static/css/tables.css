@@ -1,0 +1,132 @@
+/**LISTA STANZE**/
+
+.list-page{
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.room-options{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  gap: 20px; 
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.room-controls{
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 20%;
+}
+
+.list-container{
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 75%;
+}
+
+.table-room{
+  width: 80%;
+  height: 65vh;
+  border-radius: 15px;
+  border-style: solid;
+  border-color: color-mix(in srgb, #000 40%, #ffff00 60%);
+  color:#000000;
+  background-color: #fff;
+  text-align: center;
+  border-collapse:collapse;
+}
+
+.table-room thead{
+  table-layout: fixed;
+  border-style: solid;
+  border-color: color-mix(in srgb, #000 40%, #ffff00 60%);
+  position: sticky;
+}
+
+.table-room tbody{
+  overflow-x: hidden;
+  overflow-y: scroll;
+  border-radius: 10px;
+}
+
+.table-room tr{
+  transition: 0.5s;
+  border: 1px solid;
+}
+
+.table-room tr:hover{
+  background-color: #d6d66e;
+}
+
+.table-room th{
+  height: 12%;
+  align-items: center;
+  justify-items: center;
+  position:sticky;
+  z-index: 2;
+}
+
+.list-item{
+  height: 88%;
+}
+
+.button-reload{
+  width: 25px;
+  height: 25px;
+  background: url(../img/reload.jpg) no-repeat center center;
+  background-size: contain;
+  box-shadow: #000;
+  cursor: pointer;
+  border-radius: 20px;
+  transition: 1s;
+}
+
+.button-reload:hover{
+  rotate: 360deg;
+}
+
+/*Tabella fine partita*/
+.end-game{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  gap: 20px;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.table-end-game {
+  font-size: 25px;
+}
+
+.point-type{
+  font-weight: bold;
+  color: red;
+}
+
+.final-point-type{
+  color:green;
+}
+
+.back-home {
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid #888;
+  background-color: #f8f8f8;
+  transition: background-color 0.3s;
+}

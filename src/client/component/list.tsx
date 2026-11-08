@@ -3,7 +3,7 @@ import React from 'react';
 interface RoomData {
   name: string;
   roomsize: number;
-  creator_nick: string;
+  host_name: string;
 }
 
 interface Props{
@@ -22,7 +22,7 @@ export default function ListItem({ roomslist, joinCallback }: Props) {
                 roomslist.map((temp_room,id) => (
                     <tr key = {id}>
                         <td>{temp_room.name}</td>
-                        <td>{temp_room.creator_nick}</td>
+                        <td>{temp_room.host_name}</td>
                         <td>{temp_room.roomsize}/2</td>
                         <td>
                             <button onClick={(e:React.MouseEvent) => joinCallback(e,temp_room.name)}>
@@ -35,5 +35,13 @@ export default function ListItem({ roomslist, joinCallback }: Props) {
         )
     }
     else 
-        return null
+    { 
+        return (
+        <tr>
+            <td>
+                Nessuna stanza disponibile
+            </td>
+        </tr>
+        )
+    }
 }

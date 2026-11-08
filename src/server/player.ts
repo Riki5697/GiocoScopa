@@ -7,8 +7,8 @@ interface endgame_stats{
     player_name:string,
     point_cards:number,
     point_gold:number,
-    point_settebello:boolean,
-    point_settanta:boolean,
+    point_settebello:number,
+    point_settanta:number,
     point_scopa:number
 }
 
@@ -18,18 +18,19 @@ export class Player{
     public player_hand : Card_info[] = [];
     
     public player_taken_cards : Card_info[]= [];
-    public scopa_point = 0;
+    public scopa_cardpoint :Card_info[] = [];
 
     public last_card_taken = false;
     public turn = false;
+    public card_dealer = false; 
 
     constructor(id_player:string, nickname:string){
         this.id_player= id_player;
         this.nickname = nickname;
     }
 
-        //controllare se tutti i punteggi vengono contati
-    public conteggio_punti(){
+    //controllare se tutti i punteggi vengono contati
+    public conteggio_punti():endgame_stats{
 
         //punto di denari
         let number_gold_player = 0;
@@ -38,24 +39,25 @@ export class Player{
                 number_gold_player++;
 
         //punto sette bello 
-        let settebello_player = false;
+        let settebello_player = 0;
         if(this.player_taken_cards.find((card)=> card.suit == "Denari" && card.number == 7))
-            settebello_player = true;
+            settebello_player++;
 
         //Settanta => controllo delle carte con il numero sette, se sono pari si controlla fino agli assi
-        let settanta_player = false, card_found_settanta = 0;
-        for(let cardnumber_to_control = 7; cardnumber_to_control > 1 && settanta_player == false;cardnumber_to_control--)
+        let settanta_player = 0, card_found_settanta=0;
+        let cardnumber_to_control = [7,6,1,5,4,3,2,10,9,8]
+        for(let j=0; settanta_player == 0 && j < cardnumber_to_control.length; j++)
         {
+            card_found_settanta = 0;
             for(let i = 0;i<this.player_taken_cards.length; i++)
             {
-                if(this.player_taken_cards[i].number == cardnumber_to_control)
-                {
+                if(this.player_taken_cards[i].number == cardnumber_to_control[i])
                     card_found_settanta++;
-                }    
             }
+
             if(card_found_settanta > 2)
             {
-                settanta_player = true;
+                settanta_player++;
                 break;
             }               
         }
@@ -66,12 +68,10 @@ export class Player{
             point_gold: number_gold_player,
             point_settebello: settebello_player,
             point_settanta: settanta_player,
-            point_scopa: this.scopa_point
+            point_scopa: this.scopa_cardpoint.length
         }
 
         return stats;
     }
-
-    //confronto punteggio restituisce testo (Hai Vinto! , Hai perso!, Pareggio!)
-    public confronto_punti(stat1:endgame_stats, stat2:endgame_stats){}
+    
 }

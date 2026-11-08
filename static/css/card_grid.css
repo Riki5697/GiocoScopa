@@ -1,0 +1,193 @@
+/* Gestione carte */
+
+.card-container {
+  position: relative;
+  width: 120px !important;
+  height: 190px !important;
+  perspective: 1000px; 
+}
+
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s ease;
+  cursor: pointer;
+}
+
+/**/
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.card-img {
+  width: 100%;
+  border-radius: 20px;
+  object-fit: cover;
+}
+
+/*Grid position*/
+.table-grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  padding: 10px 20px;
+  box-sizing: border-box;
+  overflow: hidden; 
+  justify-content: space-between;
+  background-color: darkgreen;
+}
+
+/*Lato Avversario*/
+
+/* Ho diviso la griglia in tre parti: sinistra, centro, destra 
+/* ed ho allineato al centro del div le carte e il mazzetto */
+.grid-container-enemy {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; 
+  align-items: center; 
+  width: 100%;
+  flex:1;
+  min-height: 0;
+  margin-bottom: 20px;
+}
+
+.grid-container-enemy .taken-cards2 {
+  grid-column: 1;
+  justify-self: start;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.taken-cards2 .scopa_adversary {
+  position: absolute;
+  z-index: -1000;
+  rotate: 90deg;
+}
+
+
+.grid-container-enemy .player-hands {
+  grid-column: 2;
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.grid-container-enemy .deck-pos2 {
+  grid-column: 3;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Carte al centro del tavolo e posizione del mazzo */
+/*CONTROLLARE SE SI PUO FARE COME LA PARTE PRECEDENTE*/
+
+.card-table {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; 
+  align-items: center; 
+  width: 100%;
+  flex:1;
+  min-height: 0;
+  margin: auto;
+}
+
+.card-table .all-cards {
+  grid-column: 2;
+  justify-self: start;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  background-color: #6d6d6d;
+  border-radius: 5px;
+  border-color: #83e955;
+  border-style: solid ;
+  padding: 5px;
+}
+
+/*
+  Posizione deck da cambiare in base a chi tocca mischiare il mazzo, 
+  controllare a maggior ragione se si puo' fare come la parte precedente,
+  in altri termini, non deve far parte del div in cui vi sono le carte a terra
+*/
+
+/* Lato giocatore */
+.grid-container-player {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  flex:1;
+  min-height: 0;
+  margin-bottom: 40px;
+}
+
+.grid-container-player .player-hand {
+  grid-column: 2;
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+}
+
+.grid-container-player .taken-cards1 {
+  grid-column: 3;
+  justify-self: end;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.grid-container-player .deck-pos1 {
+  grid-column: 1;
+  justify-self:start;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  bottom: 20px;
+}
+
+/* info Mazzetti */
+/* sopra quella dell'avversario*/
+.taken-cards2 .center {
+  margin-top: 8px; 
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  color: #af2604;
+}
+
+.taken-cards1 .scopa_player {
+  position: absolute;
+  z-index: -1000;
+  rotate: -90deg;
+}
+
+/* sopra quella del giocatore*/
+.taken-cards1 .center {
+  margin-bottom: 8px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  color: #83e955;
+}
+
+.card-selected {
+  border: 3px solid #ddc701;
+  border-radius: 20px;
+  box-shadow: 0 4px 8px 0 #000, 0 6px 20px 0 rgba(0, 0, 0, 1);
+  transform: translateY(-4px);
+  transition: 0.5s;
+}
