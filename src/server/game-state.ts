@@ -7,16 +7,22 @@ interface Card_info{
 
 interface table_state{
     tables : Card_info[],
-    decks  : number
+    decks  : number,
+    card_played?: Card_info
 }
 
 interface player_state{
     taken_cards : number,
     hand_cards : Card_info[],
+
     adversary_cards : number,
     adversary_taken_cards:number,
+
     adversary_dealer: boolean,
     player_dealer :boolean,
+
+    lastcardtaken:boolean,
+
     adversary_scopa_cards:Card_info[],
     player_scopa_cards:Card_info[]
 }
@@ -27,6 +33,8 @@ export class gamestate{
     
     public deck  : Card_info[] = [];
     public table : Card_info[] = [];
+
+    public card_played : Card_info|undefined = undefined;
 
     public info_game = "In attesa di un giocatore";
 
@@ -89,7 +97,7 @@ export class gamestate{
         this.give_cards_to_player();
         /**
          * COMANDO DI TESTING */
-            this.deck = [];
+            //this.deck = [];
          /**/
         this.info_game = "in corso";
     }
@@ -118,7 +126,8 @@ export class gamestate{
 
         let info:table_state = {
             tables : this.table,
-            decks  : this.deck.length
+            decks  : this.deck.length,
+            card_played:this.card_played
         }       
 
         //TODO: Sistemare la presa delle ultime carte
@@ -144,16 +153,21 @@ export class gamestate{
         return info;
     }
 
-    private geninfo(player1:Player, player2:Player) {
+    private geninfo(choosenplayer:Player, otherplayer:Player) {
         return {
-            taken_cards : player1.player_taken_cards.length,
-            hand_cards : player1.player_hand,
-            adversary_cards: player2.player_hand.length,
-            adversary_taken_cards: player2.player_taken_cards.length,
-            adversary_dealer: player2.card_dealer,
-            player_dealer: player1.card_dealer,
-            adversary_scopa_cards: player2.scopa_cardpoint,
-            player_scopa_cards :player1.scopa_cardpoint
+            taken_cards : choosenplayer.player_taken_cards.length,
+            hand_cards : choosenplayer.player_hand,
+
+            adversary_cards: otherplayer.player_hand.length,
+            adversary_taken_cards: otherplayer.player_taken_cards.length,
+
+            adversary_dealer: otherplayer.card_dealer,
+            player_dealer: choosenplayer.card_dealer,
+
+            lastcardtaken: choosenplayer.last_card_taken,
+
+            adversary_scopa_cards: otherplayer.scopa_cardpoint,
+            player_scopa_cards :choosenplayer.scopa_cardpoint
         }
     }
 
@@ -215,12 +229,13 @@ export class gamestate{
         {
             player.player_hand = player.player_hand.filter((card) => card != result);
             player.player_taken_cards.push(result,take_card);
+            this.card_played = result; //per animazione
             this.table = this.table.filter((card) => card != take_card);
 
             otherplayer.turn = true;
             otherplayer.last_card_taken = false;
 
-            player.turn = false;          
+            player.turn = false;
             player.last_card_taken = true;
         }
         else if(num_cards>1 && selected_cards)
@@ -230,6 +245,7 @@ export class gamestate{
             {
                 player.player_hand = player.player_hand.filter((card) => card != result);
                 player.player_taken_cards.push(result);
+                this.card_played = result; //per animazione
 
                 for(let j=0; j<newselectedcards.length; j++)
                 {
@@ -259,6 +275,7 @@ export class gamestate{
             {
                 player.player_hand = player.player_hand.filter((card) => card != result);
                 player.player_taken_cards.push(result);
+                this.card_played = result; //per animazione
 
                 for(let j=0; j<newselectedcards.length; j++)
                 {
@@ -269,7 +286,7 @@ export class gamestate{
                 otherplayer.turn= true;
                 otherplayer.last_card_taken = false;
 
-                player.turn = false;          
+                player.turn = false;
                 player.last_card_taken = true;
             }
             else 
@@ -283,7 +300,8 @@ export class gamestate{
         else
         {   
             player.player_hand = player.player_hand.filter((card) => card != result);
-            this.table.push(result);    
+            this.table.push(result);
+            this.card_played = undefined; //per animazione
 
             //buttando solo una carta c'è solo il cambio di turno
             otherplayer.turn = true;

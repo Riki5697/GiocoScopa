@@ -19,7 +19,8 @@ interface RoomData {
 
 interface table_state{
     tables : Card_info[],
-    decks  : number
+    decks  : number,
+    card_played?: Card_info
 }
 
 interface player_state{
@@ -29,11 +30,13 @@ interface player_state{
     adversary_cards : number,
     adversary_taken_cards : number,
 
-    adversary_dealer: boolean,
-    player_dealer: boolean,
+    adversary_dealer : boolean,
+    player_dealer : boolean,
+
+    lastcardtaken : boolean,
     
-    adversary_scopa_cards:Card_info[],
-    player_scopa_cards:Card_info[]
+    adversary_scopa_cards : Card_info[],
+    player_scopa_cards : Card_info[]
 }
 
 interface endgame_stats{
@@ -131,6 +134,12 @@ export default function Game() {
         //aggiorna lo stato della mano di tutti
         socket.on("update_game_hand", (new_state:player_state) => {
            set_state_hand(new_state)
+        })
+
+        //gestione disconnessione dell'altro giocatore
+        socket.on("game_disconnection", (message:string) => {
+          alert(message);
+          navigate("/");
         })
 
         //gestione punti, devo mettere anche la navigazione alla pagina principale

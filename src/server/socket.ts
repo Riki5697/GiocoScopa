@@ -20,9 +20,6 @@ export default function connectionWebsocket(io:any){
     io.once('connect', (socket:Socket) => {
        console.log('a user connected: '+ socket.id);
        
-       /**
-        * TODO: DEVO CONTROLLARE CHE OGNI PLAYER FACCIA UNA E UNA SOLA STANZA PER VOLTA
-        */
         //eventi creazione e join rooom
         socket.on('create_room', (name_room:string, nickname:string) => { 
             let choicedRoom = roomList.get(name_room);
@@ -37,20 +34,21 @@ export default function connectionWebsocket(io:any){
             else{
                 socket.emit("throw_exception", "Non puoi creare una stanza con quel nome")
             }
-            
         });
 
         socket.on('join_room', async (name_room:string, nickname:string) => {
             let choicedRoom = roomList.get(name_room);
-            let all_inforoom = await io.in(choicedRoom?.name).fetchSockets();
             let control_join_id = true;
-
+            
+           let all_inforoom = await io.in(choicedRoom?.name).fetchSockets();
+            let count_socket = 0;
             for (const nextsocket of all_inforoom) {
+                count_socket++;
                 if(nextsocket.id == socket.id)
                     control_join_id = false;
             }
 
-            if(choicedRoom && choicedRoom.name == name_room && choicedRoom.roomsize > 0 && control_join_id){
+            if(choicedRoom && choicedRoom.name == name_room && choicedRoom.roomsize > 0 && control_join_id ){
                 const player = new Player(socket.id, nickname);
                 playerList.set(socket.id, player);
                 socket.join(choicedRoom.name);
@@ -85,54 +83,73 @@ export default function connectionWebsocket(io:any){
             
             if(choicedRoom && player)
             {
-                let response = choicedRoom.gamestate.dothemove(socket.id,movement,selected_cards);
-                if(!response)
+                let all_inforoom = await io.in(choicedRoom.name).fetchSockets();
+                let count_socket = 0;
+                for (const nextsocket of all_inforoom) {
+                    count_socket++;
+                }
+
+                if(count_socket == 2)
                 {
-                    io.to(choicedRoom.name).emit('update_game_table', (choicedRoom.gamestate.table_state()))
-                    //devo aggiornare gli stati in modo da prendere i player corretti
-                    socket.to(choicedRoom.name).emit('update_game_hand', (choicedRoom.gamestate.otherstate(socket.id)))
-                    //player2, do le sue carte e lo stato dell'avversario player1
-                    socket.emit('update_game_hand', (choicedRoom.gamestate.newstate(socket.id)))
-                    
-                    if(choicedRoom.gamestate.table.length == 0)
+                    let response = choicedRoom.gamestate.dothemove(socket.id,movement,selected_cards);
+                    if(!response)
                     {
-                        io.to(choicedRoom.name).emit("messageinroom", "SCOPA!")
-                    }
+                        const newTableState = choicedRoom.gamestate.table_state();
+                        const adversaryState = choicedRoom.gamestate.otherstate(socket.id);
+                        const playerState = choicedRoom.gamestate.newstate(socket.id);
 
-                    //non e' conteggio_punti ma devo restituire le info su chi ha vinto/perso o pareggiato
-                    if(choicedRoom.gamestate.info_game === "Finita")
-                    {
-                        let all_inforoom = await io.in(choicedRoom.name).fetchSockets();
-                    
-                        for (const nextsocket of all_inforoom) {
-                            if(nextsocket.id !== socket.id)
-                            {
-                                let stat_player1 = playerList.get(socket.id)!.conteggio_punti();
-                                let stat_player2 = playerList.get(nextsocket.id)!.conteggio_punti();
-                                
-                                let player1_final_result = confronto_punti(stat_player1,stat_player2);
-                                let player2_final_result = confronto_punti(stat_player2,stat_player1);
-                                
-                                io.to(socket.id).emit('finish_game', stat_player1, stat_player2, player1_final_result,player2_final_result);
-                                io.to(nextsocket.id).emit('finish_game', stat_player2, stat_player1, player2_final_result, player1_final_result);
+                        //devo aggiornare gli stati in modo da prendere i player corretti
+                        socket.to(choicedRoom.name).emit('update_game_hand', (adversaryState));
+                        //player2, do le sue carte e lo stato dell'avversario player1
+                        socket.emit('update_game_hand', (playerState));
+                        io.to(choicedRoom.name).emit('update_game_table', (newTableState));
+                        
+                        if(choicedRoom.gamestate.table.length == 0)
+                        {
+                            io.to(choicedRoom.name).emit("messageinroom", "SCOPA!")
+                        }
 
-                                io.socketsLeave(choicedRoom.name);
-                                roomList.delete(choicedRoom.name);
-                                playerList.delete(socket.id);
-                                playerList.delete(nextsocket.id);
+                        //non e' conteggio_punti ma devo restituire le info su chi ha vinto/perso o pareggiato
+                        if(choicedRoom.gamestate.info_game === "Finita")
+                        {                    
+                            for (const nextsocket of all_inforoom) {
+                                if(nextsocket.id !== socket.id)
+                                {
+                                    let stat_player1 = playerList.get(socket.id)!.conteggio_punti();
+                                    let stat_player2 = playerList.get(nextsocket.id)!.conteggio_punti();
+                                    
+                                    let player1_final_result = confronto_punti(stat_player1,stat_player2);
+                                    let player2_final_result = confronto_punti(stat_player2,stat_player1);
+                                    
+                                    io.to(socket.id).emit('finish_game', stat_player1, stat_player2, player1_final_result,player2_final_result);
+                                    io.to(nextsocket.id).emit('finish_game', stat_player2, stat_player1, player2_final_result, player1_final_result);
+
+                                    io.socketsLeave(choicedRoom.name);
+                                    roomList.delete(choicedRoom.name);
+                                    playerList.delete(socket.id);
+                                    playerList.delete(nextsocket.id);
+                                }
                             }
                         }
+                    }
+                    else
+                    {
+                        socket.emit("throw_exception", response);
                     }
                 }
                 else
                 {
-                    socket.emit("throw_exception", response);
+                    io.to(choicedRoom.name).emit("game_disconnection", "Giocatore avversario disconnesso, partita annullata");
+                    io.socketsLeave(choicedRoom.name);
+                    roomList.delete(choicedRoom.name);
+                    playerList.delete(socket.id);
                 }
             }
         })
 
         //evento di disconnessione
         socket.on('disconnect', (something:any) => {
+            playerList.delete(socket.id);
             console.log('user disconnected');
         });
     });
