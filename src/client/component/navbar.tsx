@@ -5,7 +5,7 @@ interface InfoProp {
     name?: String;
 }
 
-export function NavigationBar ({ name }:InfoProp) {
+export default function NavigationBar ({ name }:InfoProp) {
     let navigate = useNavigate();
     
     const pushLogout:any = async () => {

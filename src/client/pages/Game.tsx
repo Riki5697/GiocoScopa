@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router';
 import { io, Socket } from 'socket.io-client';
 import Grid from '../component/game_component/grid';
 import { info_cookie } from "../component/logic_component/control_info"
-import { NavigationBar } from "../component/navbar"
+import NavigationBar from "../component/navbar"
 import ListItem from '../component/list';
+import { AnimatePresence, motion, number } from 'motion/react';
 
 interface Card_info{
     suit:string;
@@ -33,11 +34,14 @@ interface player_state{
     adversary_dealer : boolean,
     player_dealer : boolean,
 
-    lastcardtaken : boolean,
+    isCapturedPlayer: boolean,
+    isCapturedAdversary: boolean,
     
     adversary_scopa_cards : Card_info[],
     player_scopa_cards : Card_info[]
 }
+
+type status = "ongoing" | "last_card" | "finished_game" | null;
 
 interface endgame_stats{
     player_name:string,
@@ -65,15 +69,18 @@ export default function Game() {
   let [lista,setlista] = React.useState<Boolean | null>(true);
   let [rooms, setrooms] = React.useState<RoomData[]>();
 
+  let [game_status, set_game_status] = React.useState<status>(null)
+
   let [selectedroom, setselectedroom] = React.useState<string>("");
   let [state_table, set_state_table] = React.useState<table_state>();
   let [state_hand, set_state_hand] = React.useState<player_state>();
+  let [notification, setNotification] = React.useState<string>("");
 
   let [end_game_player, set_end_game_player] = React.useState<endgame_stats>();
   let [end_game_adversary, set_end_game_adversary] = React.useState<endgame_stats>();
 
-  let [esito_player,set_esito_player] = React.useState<string>("")
-  let [esito_adversary,set_esito_adversary] = React.useState<string>("")
+  let [esito_player,set_esito_player] = React.useState<string>("");
+  let [esito_adversary,set_esito_adversary] = React.useState<string>("");
 
   const navigate = useNavigate()
     
@@ -114,16 +121,21 @@ export default function Game() {
         
         socket.on('join_event_complete',(message:string) => {
           setlista(false);
-          alert(message)
+          alert(message);
+          set_game_status("ongoing");
         })
 
         socket.on('messageinroom_adversary', (message:any) => {
           setlista(false);
           alert(message);
+          set_game_status("ongoing");
         })
         
-        socket.on('messageinroom', (message:string) => {
-         alert(message);
+        socket.on('popup_event', (message:string) => {
+         setNotification(message);
+         setTimeout(()=>{
+          setNotification("");
+         },2500)
         })
         
         //aggiorna lo stato del tavolo
@@ -133,7 +145,7 @@ export default function Game() {
 
         //aggiorna lo stato della mano di tutti
         socket.on("update_game_hand", (new_state:player_state) => {
-           set_state_hand(new_state)
+          set_state_hand(new_state);
         })
 
         //gestione disconnessione dell'altro giocatore
@@ -142,15 +154,22 @@ export default function Game() {
           navigate("/");
         })
 
+        socket.on("last_state", (last_state:table_state) => {
+          set_game_status("last_card");
+          setTimeout(()=>{
+            set_state_table(last_state);
+          },2000);
+        })
+
         //gestione punti, devo mettere anche la navigazione alla pagina principale
         socket.on("finish_game", (first_stat:endgame_stats, second_stat:endgame_stats, esito1:string, esito2:string) => {
-          setlista(null);
-
           try{
-              set_end_game_player(first_stat);
-              set_end_game_adversary(second_stat);
-              set_esito_player(esito1);
-              set_esito_adversary(esito2);
+            set_end_game_player(first_stat);
+            set_end_game_adversary(second_stat);
+            set_esito_player(esito1);
+            set_esito_adversary(esito2);
+
+            setlista(null);
           }catch(err){
             console.log(err);
           }
@@ -161,12 +180,12 @@ export default function Game() {
               console.log("disconnected")
           })
         }
+
         return () => {
           socket.off();
           socket.disconnect()
         }
-      }, [])
-  
+      }, []);
     
     //comandi per la stanza e il gioco
     const CreaStanza = async (e: React.MouseEvent) => {
@@ -178,7 +197,12 @@ export default function Game() {
     const EntraStanza = async (e: React.MouseEvent, room_name:string) => {
       e.preventDefault();
       socketInstance.current!.emit("join_room", room_name, nickname);
-      setselectedroom(room_name)
+      setselectedroom(room_name);
+    }
+
+    const EliminaStanza = async (e:React.MouseEvent) =>{
+      e.preventDefault();
+      socketInstance.current!.emit("delete_room");
     }
 
     const reloadlist = async (e: React.MouseEvent) => {
@@ -189,9 +213,15 @@ export default function Game() {
     //il giocatore manda il nome della stanza in cui si trova 
     const GiocaCarta = async (e: React.MouseEvent, movement:string, selected_cards?:string) => {
       e.preventDefault();
-      console.log(selected_cards);
       socketInstance.current!.emit("play_card", selectedroom, movement, selected_cards);
     }
+
+    const UltimaCarta = async () => {
+      set_game_status("finished_game");
+      console.log("Stato Attuale: " + game_status);
+      socketInstance.current!.emit("finished_game", selectedroom);
+    }
+    
 
   if(lista)
   {
@@ -201,7 +231,7 @@ export default function Game() {
             <div className='room-options'>
               <div className='room-controls'>
                 <input value={messagesend} className="testo" type="text" placeholder='Inserisci nome della stanza che vuoi creare' onChange={(e) => setmessagesend(e.target.value)}/>
-                <button onClick={CreaStanza}>Crea Stanza</button>
+                <button onClick={CreaStanza} className='all-buttons'>Crea Stanza</button>
               </div>
               <div className='list-container'>
                 <table className='table-room'>
@@ -219,6 +249,12 @@ export default function Game() {
                   <tfoot></tfoot>
                 </table>
               </div>
+               <button className='all-buttons' onClick={EliminaStanza}>
+                Elimina Stanza Creata 
+              </button>
+            </div>
+            <div>
+             
             </div>
           </div> 
         )
@@ -227,19 +263,34 @@ export default function Game() {
   {
       return (
         <div>
-          <Grid table_card = {state_table} player_hand = {state_hand} playcardCallback={GiocaCarta}/>
+          <div className='container-alert'>
+            <AnimatePresence>
+              {
+                notification ? (
+                    <motion.div
+                      initial={{ opacity: 0, y: -20, scale: 0.9 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -20, scale: 0.9, transition:{duration:1.0} }}
+                      className='scopa_alert'
+                    >
+                      {notification}
+                    </motion.div>
+                ) : null
+              }
+            </AnimatePresence>
+          </div>
+            <Grid table_card = {state_table} player_hand = {state_hand} game_status = {game_status} playcardCallback={GiocaCarta} lastcardCallback = {UltimaCarta}/>
         </div>
       )
    }
 
-  if(end_game_player && end_game_adversary)
+  if(end_game_player && end_game_adversary && game_status === "finished_game" && lista == null)
   {
     return(
       <div className='list-page'>
         <div>
           <NavigationBar name={nickname}/>
         </div>
-        
         <div className='end-game'>
           Epilogo Partita
          <table className='table-room table-end-game'>
@@ -284,7 +335,7 @@ export default function Game() {
             <tfoot></tfoot>
           </table>
 
-          <button className='back-home' onClick={() => navigate("/")}>Torna alla home</button>
+          <button className='all-buttons' onClick={() => navigate("/")}>Torna alla home</button>
         </div>
         
       </div>

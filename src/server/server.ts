@@ -4,7 +4,7 @@ import cors from "cors";
 import {randomBytes} from "node:crypto"
 
 //Moduli per l'accesso e la registrazione
-import { db_connection, CercaPasswordLogin, CercaEmail, Inserimento, GetNicknameFromEmail } from "./lib/db_service.ts" 
+import { db_connection, CercaPasswordLogin, CercaEmail, Inserimento, GetNicknameFromEmail, isNicknameExist, ScoreBoard } from "./lib/db_service.ts" 
 import cookieParser from "cookie-parser"
 
 import { createServer } from 'node:http';
@@ -16,6 +16,7 @@ const port = parseInt(process.env.PORT!!); //converto il numero di porta in INT 
 const origin = 'http://localhost:${port}';
 const httpserver = createServer(app);
 const io = new Server (httpserver)
+connectionWebsocket(io);
 
 app.use(cors({
   origin: origin,
@@ -62,13 +63,12 @@ app.post('/api/auth', async (req: Request, res: Response) => {
   if(registration == true)
     {    
     let existingUser = await CercaEmail(email)
-    if(existingUser  == null)
-      {
-      console.log("NON C'E' allora salvo")
+    if(existingUser  == null && !isNicknameExist(nickname))
+    {
       let resultinsert = await Inserimento(nickname, email, password)
       if(resultinsert != null)
           res.status(201).send('User registered successfully')
-      }
+    }
     else
       res.status(500).send("Email already used")
     }
@@ -124,9 +124,12 @@ app.get("/api/auth/logout", cookieValidator, async (req:Request, res:Response) =
 
 //Home
 app.post("/api/home", cookieValidator, async (req:Request, res:Response) => {
-  connectionWebsocket(io);  
   res.status(200).send()
-    
+})
+
+app.post("/api/home/scoreboard", cookieValidator, async (req:Request, res:Response) => {
+  let result = await ScoreBoard();
+  res.status(200).send(result);
 })
 
 app.post("/api/info", cookieValidator, async (req:Request, res:Response) => {
@@ -137,5 +140,3 @@ app.post("/api/info", cookieValidator, async (req:Request, res:Response) => {
     });
 
 })
-
-

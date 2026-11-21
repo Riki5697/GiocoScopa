@@ -50,10 +50,46 @@ export async function GetNicknameFromEmail(email:string): Promise<string | null>
   return rows[0]?.Nickname || null;
 }
 
-//TODO: Creazione Scoreboard
-/*export async function ScoreBoard(email:string, password:string) { 
-  let [rows]:any = await db_connection.query('SELECT nickname, Won_Game FROM users WHERE email = ? AND password = ?',
-  [email, password])
+export async function isNicknameExist(nickname:string): Promise<boolean | null> { 
+  let [rows]:any = await db_connection.query('SELECT * FROM users WHERE Nickname = ?',
+  [nickname])
 
-  return rows[0] || null;
-}*/
+  if(rows)
+    return true;
+  else
+    return null;
+}
+
+
+//TODO: Creazione Scoreboard
+
+export async function UpdatePlayedGame(nickname:string): Promise<boolean | null>{
+  let [rows]:any = await db_connection.query(
+    'UPDATE users SET Played_Game = Played_Game + 1  WHERE Nickname = ?',
+  [nickname])
+
+  if(rows)
+    return true;
+  else
+    return null;
+}
+
+export async function UpdateWonGame(nickname:string): Promise<boolean | null>{
+  let [rows]:any = await db_connection.query(
+    'UPDATE users SET Won_Game = Won_Game + 1 WHERE Nickname = ?',
+  [nickname])
+
+  if(rows)
+    return true;
+  else
+    return null;
+}
+
+
+export async function ScoreBoard() { 
+  let [rows]:any = await db_connection.query(
+    'SELECT Nickname, Won_Game AS vittorie FROM users Order By vittorie desc LIMIT 10;'
+  ,[]);
+
+  return rows;
+}

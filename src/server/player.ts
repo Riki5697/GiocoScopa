@@ -24,6 +24,9 @@ export class Player{
     public turn = false;
     public card_dealer = false; 
 
+    //identificare chi sta prendendo la mano 
+    public isCaptured = false;
+
     constructor(id_player:string, nickname:string){
         this.id_player= id_player;
         this.nickname = nickname;
@@ -43,24 +46,8 @@ export class Player{
         if(this.player_taken_cards.find((card)=> card.suit == "Denari" && card.number == 7))
             settebello_player++;
 
-        //Settanta => controllo delle carte con il numero sette, se sono pari si controlla fino agli assi
-        let settanta_player = 0, card_found_settanta=0;
-        let cardnumber_to_control = [7,6,1,5,4,3,2,10,9,8]
-        for(let j=0; settanta_player == 0 && j < cardnumber_to_control.length; j++)
-        {
-            card_found_settanta = 0;
-            for(let i = 0;i<this.player_taken_cards.length; i++)
-            {
-                if(this.player_taken_cards[i].number == cardnumber_to_control[i])
-                    card_found_settanta++;
-            }
-
-            if(card_found_settanta > 2)
-            {
-                settanta_player++;
-                break;
-            }               
-        }
+        //Settanta o Primiera, si controllano tutti i semi e si prendono per ogni seme la carta con il punteggio più alto (es. 7 = 21 punti)
+        let settanta_player = this.settanta_point_counter();
 
         let stats:endgame_stats = {
             player_name:this.nickname,
@@ -74,4 +61,48 @@ export class Player{
         return stats;
     }
     
+    public settanta_point_counter(){
+        let combo_settanta:Card_info[] = [];
+        let settanta_player = 0;
+        const card_suits = ["Bastoni", "Coppe", "Denari", "Spade"];
+
+        let cardnumber_to_control:Record<number,number> = {
+                7:21,
+                6:18,
+                1:16,
+                5:15,
+                4:14,
+                3:13,
+                2:12,
+                10:10,
+                9:10,
+                8:10,
+            }
+        
+        for(let i = 0; i < card_suits.length; i++)
+        {
+            let temp_card:Card_info = {suit:"", number:8};
+            for(let j=0; j < this.player_taken_cards.length; j++)
+            {
+                if(this.player_taken_cards[j].suit == card_suits[i])
+                {
+                    if(cardnumber_to_control[this.player_taken_cards[j].number] >= cardnumber_to_control[temp_card.number])
+                        temp_card = this.player_taken_cards[j];
+                }
+            }
+            
+            if(!(temp_card.suit === "" && temp_card.number === 8))
+                combo_settanta.push(temp_card);
+        }
+
+        console.log("Carte Scelte: " + JSON.stringify(combo_settanta));
+
+        let total_point_settanta = 0;
+        for(let k = 0; k<combo_settanta.length;k++)
+        {
+            total_point_settanta += cardnumber_to_control[combo_settanta[k].number]
+        }
+
+        return total_point_settanta;
+    }
 }

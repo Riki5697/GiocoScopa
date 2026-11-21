@@ -18,3 +18,24 @@ body {
   overflow: hidden;
   margin: 0;
 }
+
+.all-buttons{
+  background-color: #000;
+  color:#FFFFFF;
+  font-style:italic;
+  font-weight: bold;
+  width:100%;
+  transition: 0.3s;
+  padding: 5px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid #888;
+  transition: 0.3s;
+}
+
+.all-buttons:hover{
+  background-color: rgb(255, 179, 0);
+  color:#000;
+  border-radius: 15px;
+}

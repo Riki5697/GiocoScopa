@@ -25,11 +25,13 @@ export default function ListItem({ roomslist, joinCallback }: Props) {
                         <td>{temp_room.host_name}</td>
                         <td>{temp_room.roomsize}/2</td>
                         <td>
-                            <button onClick={(e:React.MouseEvent) => joinCallback(e,temp_room.name)}>
+                            <button className='all-buttons' onClick={(e:React.MouseEvent) => joinCallback(e,temp_room.name)}>
                                 Entra in questa Stanza
                             </button>
                         </td>
-                    </tr>))
+                    </tr>
+                    )
+                )
             }
         </>
         )

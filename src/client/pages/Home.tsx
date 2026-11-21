@@ -1,18 +1,22 @@
 import React from 'react';
-import { NavigationBar } from "../component/navbar"
+import NavigationBar from "../component/navbar"
+import TableScoreBoard from "../component/tableScoreboard"
 import { useNavigate } from 'react-router';
-import { info_cookie } from "../component/logic_component/control_info"
+import { info_cookie, InfoScoreboard } from "../component/logic_component/control_info"
 
 export default function Home() {
   const navigate = useNavigate();
   
-  let [nickname,setNickname] = React.useState<String>()
+  let [nickname,setNickname] = React.useState<String>();
+  let [list_Scoreboard,set_list_Scoreboard] = React.useState<string>();
 
-   React.useEffect(()=> {
-    async function loadNickname() {
-        setNickname(await info_cookie())
+   React.useEffect(() => {
+    async function load_info() {
+        setNickname(await info_cookie());
+        set_list_Scoreboard(await InfoScoreboard());
     }
-     loadNickname()
+     load_info();
+
   }
   ,[]);
 
@@ -35,12 +39,23 @@ export default function Home() {
     <div className='temp-css'>
       <NavigationBar name = {nickname}/>
       <div className="menu">
+        <div className='Scoreboard'>
+          <table>
+            <thead>
+              <tr>
+                <th>Pos.</th>
+                <th>Nickname</th>
+                <th>Num. Vittorie</th>
+              </tr>
+            </thead>
+            <tbody>
+              <TableScoreBoard infoWinner = {list_Scoreboard}/>
+            </tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
         <button className="create-button" onClick={pushlakers}>Crea o entra in una stanza</button>
       </div>
-        <div className='Scoreboard'>
-        </div>
     </div>
   )
 }
-
-//<button className="join-button" onClick={pushlakers}>Entra in una stanza</button>

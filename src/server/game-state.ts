@@ -21,7 +21,8 @@ interface player_state{
     adversary_dealer: boolean,
     player_dealer :boolean,
 
-    lastcardtaken:boolean,
+    isCapturedPlayer: boolean,
+    isCapturedAdversary: boolean,
 
     adversary_scopa_cards:Card_info[],
     player_scopa_cards:Card_info[]
@@ -97,7 +98,7 @@ export class gamestate{
         this.give_cards_to_player();
         /**
          * COMANDO DI TESTING */
-            //this.deck = [];
+            this.deck = [];
          /**/
         this.info_game = "in corso";
     }
@@ -128,29 +129,38 @@ export class gamestate{
             tables : this.table,
             decks  : this.deck.length,
             card_played:this.card_played
-        }       
+        }
+        
+        if(this.deck.length == 0 && this.player1.player_hand.length == 0 && this.player2!.player_hand.length == 0)
+            this.info_game = "Finita";
+
+        return info;
+    }
+
+    public last_card_played (){  
 
         //TODO: Sistemare la presa delle ultime carte
         if(this.deck.length == 0 && this.player1.player_hand.length == 0 && this.player2!.player_hand.length == 0)
         {
-            //devo mettere in conto chi ha preso per ultimo le carte (ho inserito una variabile nei giocatori)
-            this.info_game = "Finita"
-
             if(this.table.length > 0)
             {
                 if(this.player1.last_card_taken == true)
                 {
-                    this.player1.player_taken_cards = [...this.player1.player_taken_cards, ...this.table]
+                    this.player1.player_taken_cards = [...this.player1.player_taken_cards, ...this.table];
+                    this.player1.isCaptured = true;
+                    this.player2!.isCaptured = false;
                 }
                 
                 if(this.player2?.last_card_taken == true)
                 {
-                    this.player2.player_taken_cards = [...this.player2?.player_taken_cards, ...this.table]
+                    this.player2.player_taken_cards = [...this.player2?.player_taken_cards, ...this.table];
+                    this.player1.isCaptured = false;
+                    this.player2!.isCaptured = true;
                 }
+
+                this.table = [];
             }
         }
-
-        return info;
     }
 
     private geninfo(choosenplayer:Player, otherplayer:Player) {
@@ -164,7 +174,8 @@ export class gamestate{
             adversary_dealer: otherplayer.card_dealer,
             player_dealer: choosenplayer.card_dealer,
 
-            lastcardtaken: choosenplayer.last_card_taken,
+            isCapturedPlayer: choosenplayer.isCaptured,
+            isCapturedAdversary: otherplayer.isCaptured,
 
             adversary_scopa_cards: otherplayer.scopa_cardpoint,
             player_scopa_cards :choosenplayer.scopa_cardpoint
@@ -209,6 +220,9 @@ export class gamestate{
                 //prendo le carte oppure metto la carta sul tavolo
                 return this.controlmove_takecard(result,playermove,otherplayer, selected_cards)
             }
+            else
+                return "Carta non Valida!"
+            
         }
         else
             return("NON E' IL TUO TURNO");
@@ -237,6 +251,9 @@ export class gamestate{
 
             player.turn = false;
             player.last_card_taken = true;
+
+            player.isCaptured = true;
+            otherplayer.isCaptured = false;
         }
         else if(num_cards>1 && selected_cards)
         {
@@ -258,6 +275,9 @@ export class gamestate{
 
                 player.turn = false;          
                 player.last_card_taken = true;
+
+                player.isCaptured = true;
+                otherplayer.isCaptured = false;
             }
             else
                 return("Mossa non valida")
@@ -288,6 +308,9 @@ export class gamestate{
 
                 player.turn = false;
                 player.last_card_taken = true;
+
+                player.isCaptured = true;
+                otherplayer.isCaptured = false;
             }
             else 
                 return("Mossa non valida")
@@ -306,6 +329,9 @@ export class gamestate{
             //buttando solo una carta c'è solo il cambio di turno
             otherplayer.turn = true;
             player.turn = false;
+
+            player.isCaptured = false;
+            otherplayer.isCaptured = false;
         }
 
         if(this.table.length == 0)
