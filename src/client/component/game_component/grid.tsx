@@ -3,35 +3,14 @@ import Card from './cards';
 
 import { motion, AnimatePresence } from "motion/react"
 
-interface Card_info{
-    suit:string;
-    number:number;
+import type { Card_info, table_state, player_state } from '../../../shared/types';
+
+interface deckProps{
+  deck_length:number,
+  bool_dealer:boolean
 }
 
 type status = "ongoing" | "last_card" | "finished_game" | null;
-
-interface table_state{
-    tables : Card_info[],
-    decks  : number,
-    card_played?: Card_info
-}
-
-interface player_state{
-    taken_cards : number,
-    hand_cards : Card_info[],
-
-    adversary_cards : number,
-    adversary_taken_cards : number,
-
-    adversary_dealer: boolean,
-    player_dealer: boolean,
-
-    isCapturedPlayer:boolean,
-    isCapturedAdversary:boolean,
-
-    adversary_scopa_cards:Card_info[],
-    player_scopa_cards:Card_info[]
-}
 
 interface PropsGameState{
   table_card? : table_state,
@@ -50,19 +29,20 @@ interface ExitData {
 
 export default function Grid({table_card, player_hand, game_status, playcardCallback, lastcardCallback}:PropsGameState) {
   
-  // This holds the selected values
   let [card_selected, set_card_selected] = React.useState<Card_info[]>([]);
   let [playedcard, setPlayedCard] = React.useState<Card_info>();
 
+  //Riferimenti per conoscere la posizione delle singole carte
   let cardChoosenRef = React.useRef<HTMLDivElement>(null); 
   const tableCardRefs = React.useRef<{[key: string]:HTMLDivElement | null}>({});
   const tableCardMovementRefs = React.useRef<{[key: string]:number | null}>({});
 
   let [is_animating, set_is_animating] = React.useState<boolean>(false);
   
-  const [oldScopaCard, setoldScopaCard] = React.useState<Card_info>();
-  let newScopaCard = player_hand?.adversary_scopa_cards.at(-1);
+  const [old_Scopa_Card, set_old_Scopa_Card] = React.useState<Card_info>();
+  let new_Scopa_Card = player_hand?.adversary_scopa_cards.at(-1);
   
+  //Per gestire le diverse carte 
   const Handle_multiple_cards = (e:React.MouseEvent, info:Card_info) => {
     e.preventDefault();   
     set_card_selected((prevselected) => {
@@ -80,25 +60,25 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
     }
    );
   }
-  
-  //dopo che viene costruito il DOM parte questa funzione che calcola le distanze dal div in cui metto le carte
-  //dopo che finisce questa funzione la pagina viene renderizzata all'utente con tutte le distanze gia calcolate
-  React.useLayoutEffect(()=>{
-  table_card?.tables.forEach((info)=>
-    {
-      const card_key = `${info.suit}-${info.number}`;
-      const x_current_get_cards = tableCardRefs.current[card_key]?.getBoundingClientRect();
-      let x_current_card_choosen = cardChoosenRef.current?.getBoundingClientRect();
-      
-      if(x_current_get_cards && x_current_card_choosen)
-        tableCardMovementRefs.current[card_key] = x_current_card_choosen.left - x_current_get_cards.left;
-    }
+
+  //Funzione che calcola le distanze dalle carte e la carta che l'avversario seleziona
+  React.useLayoutEffect(() => { 
+    table_card?.tables.forEach((info_card)=>
+      {
+        const card_key = `${info_card.suit}-${info_card.number}`;
+        const x_current_get_cards = tableCardRefs.current[card_key]?.getBoundingClientRect();
+        let x_current_card_choosen = cardChoosenRef.current?.getBoundingClientRect();
+        
+        if(x_current_get_cards && x_current_card_choosen)
+          tableCardMovementRefs.current[card_key] = x_current_card_choosen.left - x_current_get_cards.left;
+      }
   )}, [table_card?.tables]);
 
   const swipeDirection: SwipeDirection = player_hand?.isCapturedPlayer ? "local" : 
                                          player_hand?.isCapturedAdversary ? "opponent" :
                                          null;
-  //rimuovere la carta giocata dall'avversario
+  
+  //Creo un fase di attesa per non sovrappore più eventi simultaneamente
   React.useEffect(() => {
     const card = table_card?.card_played;
 
@@ -122,15 +102,6 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
       table_card?.card_played?.number
   ]);
 
-  /**
-   * Per fare l'animazione di posizionamteno della carta di scopa devo individuare 
-   * il momento in cui la carta va nell'array delle scope.
-   * Quando questa cosa accade, imposto che l'animazione può partire nel momento
-   * in cui la exit animation finisce
-   * prendo tutte le carte con cui l'avversario ha fatto scopa 
-   * e salvo il valore dell'ultima
-   */
-  
    const exitData: ExitData = {
     direction: swipeDirection,
     distance: tableCardMovementRefs.current
@@ -148,7 +119,7 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 layout>
-              <Card/>
+              <Card suit={''} number={0}/>
             </motion.div>
             ) 
             : <></>
@@ -156,15 +127,15 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
 
             <div className='scopa_adversary'>
             {
-              oldScopaCard  && 
+              old_Scopa_Card  && 
                 (
                 <motion.div
                   className='enemy-card'
                   initial={{ scale: 0, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   layout
-                  key = {`${oldScopaCard.suit}-${oldScopaCard.number}`}>
-                  <Card suit={oldScopaCard.suit} number={oldScopaCard.number}/>
+                  key = {`${old_Scopa_Card.suit}-${old_Scopa_Card.number}`}>
+                  <Card suit={old_Scopa_Card.suit} number={old_Scopa_Card.number}/>
                 </motion.div> 
                 )
             }
@@ -183,7 +154,7 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
           {
            Array(player_hand?.adversary_cards).fill(
             <div className="enemy-card">
-              <Card/>
+              <Card suit={''} number={0}/>
             </div>)
           }
         </div>
@@ -193,13 +164,12 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
         </div>
       </div>
         
-      
         <div className='card-table' ref={cardChoosenRef}>
           <AnimatePresence onExitComplete={() => {
-             if(newScopaCard && newScopaCard !== oldScopaCard && !playedcard)
+             if(new_Scopa_Card && new_Scopa_Card !== old_Scopa_Card && !playedcard)
              {
                 setTimeout(() => {
-                  setoldScopaCard(newScopaCard);
+                  set_old_Scopa_Card(new_Scopa_Card);
                 }
                   ,300);
              }
@@ -236,25 +206,25 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
               }
             }>
             {
-              table_card?.tables.map((info,id) => {
+              table_card?.tables.map((info_card,_) => {
                 return (
                 <motion.div 
-                  key = {`${info.suit}-${info.number}`} 
+                  key = {`${info_card.suit}-${info_card.number}`} 
                   initial={{ scale: 0, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   whileHover={{ scale: 1.1 }}
                   ref={(referrer) => {
                     if(referrer)
-                      tableCardRefs.current[`${info.suit}-${info.number}`] = referrer;
+                      tableCardRefs.current[`${info_card.suit}-${info_card.number}`] = referrer;
                     else
-                      delete tableCardRefs.current[`${info.suit}-${info.number}`];
+                      delete tableCardRefs.current[`${info_card.suit}-${info_card.number}`];
                     }}
                   layout
-                  className={`${card_selected.find((card) => card.number == info.number && card.suit == info.suit) ? 'card-selected' : ''}`} 
-                  onContextMenu={(e) => Handle_multiple_cards(e,info)}
+                  className={`${card_selected.find((card) => card.number == info_card.number && card.suit == info_card.suit) ? 'card-selected' : ''}`} 
+                  onContextMenu={(e) => Handle_multiple_cards(e,info_card)}
                   variants={{ 
                     exit: (exitinfo: ExitData) => {
-                      const distance = exitinfo.distance[`${info.suit}-${info.number}`] ?? 0;
+                      const distance = exitinfo.distance[`${info_card.suit}-${info_card.number}`] ?? 0;
                       return {
                         y: exitinfo.direction === "local" ? 425 : 0,
                         x: exitinfo.direction === "opponent" ? distance : 0,
@@ -268,7 +238,7 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
                     }}
                   exit="exit"
                   transition={{ duration: 0.5, ease: "easeInOut" }}>
-                  <Card suit = {info.suit} number = {info.number}/>
+                  <Card suit = {info_card.suit} number = {info_card.number}/>
                 </motion.div>
               )})
             }
@@ -283,14 +253,14 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
 
         <div className='player-hand'>
         {
-            player_hand?.hand_cards.map((info,id) => (
-              <motion.div key = {`${info.suit}-${info.number}`} 
+            player_hand?.hand_cards.map((info_card,_) => (
+              <motion.div key = {`${info_card.suit}-${info_card.number}`} 
                 initial={{ y: 10 }}
                 animate={{ y: 0 }}
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
-                onClick={(e:React.MouseEvent) => {if(is_animating) return; playcardCallback(e, infotoJSONstring(info.number, info.suit), JSON.stringify(card_selected))}}>
-                <Card suit = {info.suit} number = {info.number}/>
+                onClick={(e:React.MouseEvent) => {if(is_animating) return; playcardCallback(e, CardtoJSONstring(info_card.number, info_card.suit), JSON.stringify(card_selected))}}>
+                <Card suit = {info_card.suit} number = {info_card.number}/>
               </motion.div>
             ))
           }
@@ -299,13 +269,13 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
           <div className='taken-cards1'>
             <div className='scopa_player'>
               {
-                player_hand?.player_scopa_cards!.slice(-1).map((single_card,id) =>
+                player_hand?.player_scopa_cards!.slice(-1).map((scopa_card,_) =>
                   <motion.div 
                     initial={{ scale: 0, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     layout
-                    key = {`${single_card.suit}-${single_card.number}`}>
-                    <Card suit={single_card.suit} number={single_card.number}/>
+                    key = {`${scopa_card.suit}-${scopa_card.number}`}>
+                    <Card suit={scopa_card.suit} number={scopa_card.number}/>
                   </motion.div>
                 )
               }
@@ -326,7 +296,7 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
                   animate={{ scale: 1, opacity: 1 }}
                   layout
                   >
-                  <Card/>
+                  <Card suit={''} number={0}/>
                 </motion.div>
               ) 
               : <></>
@@ -337,7 +307,7 @@ export default function Grid({table_card, player_hand, game_status, playcardCall
   )
 }
 
-function infotoJSONstring(number:number,suit:string):string{
+function CardtoJSONstring(number:number,suit:string):string{
     let jsonString: string = `{
       "suit": "${suit}", "number": ${number}
     }`;
@@ -345,17 +315,12 @@ function infotoJSONstring(number:number,suit:string):string{
     return jsonString;
 }
 
-interface deckProps{
-  deck_length:number,
-  bool_dealer:boolean
-}
-
 function Deck_Viewer({ deck_length, bool_dealer }:deckProps) {
   return (
     bool_dealer == true && deck_length > 0 ? (
       <div style={{display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center'}}>
         <span style={{ color:'white', fontWeight:'bold', textAlign:'center' }}>Mazzo: {deck_length}</span>
-        <Card/> 
+        <Card suit={''} number={0}/> 
       </div>
   ): <></>)
 }

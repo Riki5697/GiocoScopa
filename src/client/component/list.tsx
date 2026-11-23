@@ -1,16 +1,11 @@
 import React from 'react';
 
-interface RoomData {
-  name: string;
-  roomsize: number;
-  host_name: string;
-}
+import type { RoomData } from '../../shared/types';
 
 interface Props{
     roomslist?:RoomData[]
     joinCallback:(e: React.MouseEvent, room_name:string) => void;
 }
-//passo una funzione dal componente padre al componente figlio
 
 export default function ListItem({ roomslist, joinCallback }: Props) {
     

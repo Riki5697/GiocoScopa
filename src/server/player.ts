@@ -1,16 +1,4 @@
-interface Card_info{
-    suit:string;
-    number:number;
-}
-
-interface endgame_stats{
-    player_name:string,
-    point_cards:number,
-    point_gold:number,
-    point_settebello:number,
-    point_settanta:number,
-    point_scopa:number
-}
+import type { Card_info, endgame_stats } from "../shared/types";
 
 export class Player{
     public id_player = "";
@@ -24,7 +12,7 @@ export class Player{
     public turn = false;
     public card_dealer = false; 
 
-    //identificare chi sta prendendo la mano 
+    //Per identificare chi sta prendendo la mano 
     public isCaptured = false;
 
     constructor(id_player:string, nickname:string){
@@ -33,20 +21,23 @@ export class Player{
     }
 
     //controllare se tutti i punteggi vengono contati
-    public conteggio_punti():endgame_stats{
+    public Point_Counter():endgame_stats{
 
-        //punto di denari
+        //Calcolo punto di denari
         let number_gold_player = 0;
         for(let i=0; i < this.player_taken_cards.length; i++)
             if(this.player_taken_cards[i].suit == "Denari")
                 number_gold_player++;
 
-        //punto sette bello 
+        //Calcolo punto sette bello 
         let settebello_player = 0;
         if(this.player_taken_cards.find((card)=> card.suit == "Denari" && card.number == 7))
             settebello_player++;
 
-        //Settanta o Primiera, si controllano tutti i semi e si prendono per ogni seme la carta con il punteggio più alto (es. 7 = 21 punti)
+        /*
+          * Settanta o Primiera, si controllano 4 carte ognuna con il seme diverso e
+          * con il punteggio più alto (es. 7 bastoni, 7 coppe, 7 denari, 7 spade)
+        */
         let settanta_player = this.settanta_point_counter();
 
         let stats:endgame_stats = {
@@ -61,9 +52,8 @@ export class Player{
         return stats;
     }
     
-    public settanta_point_counter(){
+    private settanta_point_counter(){
         let combo_settanta:Card_info[] = [];
-        let settanta_player = 0;
         const card_suits = ["Bastoni", "Coppe", "Denari", "Spade"];
 
         let cardnumber_to_control:Record<number,number> = {
@@ -94,8 +84,6 @@ export class Player{
             if(!(temp_card.suit === "" && temp_card.number === 8))
                 combo_settanta.push(temp_card);
         }
-
-        console.log("Carte Scelte: " + JSON.stringify(combo_settanta));
 
         let total_point_settanta = 0;
         for(let k = 0; k<combo_settanta.length;k++)

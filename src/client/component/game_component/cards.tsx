@@ -1,13 +1,10 @@
 import React from 'react';
 
-interface Card_info{
-    suit?:string;
-    number?:number;
-}
+import type { Card_info } from '../../../shared/types';
 
 export default function Card({suit,number}:Card_info) {
 
-  if(suit && number)
+  if(suit && number !==0)
   {
     const last_card = number + suit;
     return (

@@ -1,16 +1,7 @@
 import { Player } from "./player";
 import { gamestate } from "./game-state";
 import { UpdateWonGame, UpdatePlayedGame } from "./lib/db_service.ts" 
-
-
-interface endgame_stats{
-    player_name:string,
-    point_cards:number,
-    point_gold:number,
-    point_settebello:number,
-    point_settanta:number,
-    point_scopa:number
-}
+import type { endgame_stats } from "../shared/types";
 
 export class Room {
     public creator_nickname:string;
@@ -26,7 +17,7 @@ export class Room {
         this.gamestate = new gamestate(player1);
     }
 
-    //modificare la dimensione della stanza nel caso di un altro player
+    //Modifico il numero di persone in stanza e aggiorno il database
     public async modifysize(player2:Player){
         this.roomsize--;
         this.gamestate.add_player(player2);
@@ -40,6 +31,7 @@ export class Room {
         return false;
     }
 
+    //Confronto i punti, comunico la vittoria e aggiorno il database
     public async confronto_punti(stat1:endgame_stats, stat2:endgame_stats){
         let array_stats_player1 = Object.values(stat1);
         let array_stats_player2 = Object.values(stat2);
@@ -47,7 +39,7 @@ export class Room {
         let final_points1 = 0;
         let final_points2 = 0;
 
-        //parto da 1 perchè nello 0 ho il nickname del giocatores
+        //parto da 1 perchè nello 0 ho il nickname del giocatore
         for(let i=1; i<array_stats_player1.length-1;i++){
             if(array_stats_player1[i]>array_stats_player2[i])
                 final_points1++;

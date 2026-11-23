@@ -1,13 +1,9 @@
 import React from 'react';
-import { Signupform } from '../component/authentication/signup'
-import { Loginform } from '../component/authentication/login'
+import { Signupform } from '../component/auth_component/signup'
+import { Loginform } from '../component/auth_component/login'
 
-
+//Pagina di autenticazione
 export default function Authentication() {
-//CONNESSIONE
-//TODO: fare controllo Cookie con app.get su express, cioe' ti colleghi ad express
-//e il server controlla se ti sei gia' loggato, tutto il resto dell'accesso lo controllo
-//dalle pagine principali
   return (
     <div className='temp-css'>
       <div className="main">

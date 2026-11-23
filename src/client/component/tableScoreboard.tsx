@@ -3,14 +3,13 @@ import React from 'react';
 interface Props{
     infoWinner?:string
 }
-//passo una funzione dal componente padre al componente figlio
 
-export default function TableScoreBoard({ infoWinner: infonickliststring }: Props) {
+export default function TableScoreBoard({ infoWinner: winnerlist }: Props) {
 
-    if(infonickliststring != null)
+    if(winnerlist != null)
     {
         const rows = Array.from({ length: 10 }, (_, index) => {
-            return infonickliststring[index] ?? { Nickname: "", vittorie: 0 };
+            return winnerlist[index] ?? { Nickname: "", vittorie: 0 };
         });
 
         return (

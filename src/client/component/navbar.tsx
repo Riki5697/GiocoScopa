@@ -8,7 +8,7 @@ interface InfoProp {
 export default function NavigationBar ({ name }:InfoProp) {
     let navigate = useNavigate();
     
-    const pushLogout:any = async () => {
+    const SubmitEventLogout:any = async () => {
         const response = await fetch('http://localhost:3000/api/auth/logout', {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },
@@ -31,9 +31,9 @@ export default function NavigationBar ({ name }:InfoProp) {
 
     return(
         <nav className="Topmenu">
-            Ciao, {name || "ospite"}
+            <h2>Ciao, {name || "ospite"}</h2>
             <ul>
-                <li onClick={pushLogout}>Logout</li>
+                <li onClick={SubmitEventLogout}>Logout</li>
             </ul>
         </nav>
     )

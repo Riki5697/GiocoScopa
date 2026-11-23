@@ -1,154 +1,113 @@
 import React from 'react';
 import { useNavigate } from 'react-router';
+
 import { io, Socket } from 'socket.io-client';
+
 import Grid from '../component/game_component/grid';
-import { info_cookie } from "../component/logic_component/control_info"
+import { Nickname_From_Cookie } from "../component/logic_component/control_info"
 import NavigationBar from "../component/navbar"
 import ListItem from '../component/list';
-import { AnimatePresence, motion, number } from 'motion/react';
 
-interface Card_info{
-    suit:string;
-    number:number;
-}
-
-interface RoomData {
-  name: string;
-  roomsize: number;
-  host_name: string;
-}
-
-interface table_state{
-    tables : Card_info[],
-    decks  : number,
-    card_played?: Card_info
-}
-
-interface player_state{
-    taken_cards : number,
-    hand_cards : Card_info[],
-
-    adversary_cards : number,
-    adversary_taken_cards : number,
-
-    adversary_dealer : boolean,
-    player_dealer : boolean,
-
-    isCapturedPlayer: boolean,
-    isCapturedAdversary: boolean,
-    
-    adversary_scopa_cards : Card_info[],
-    player_scopa_cards : Card_info[]
-}
+import type { RoomData, table_state, player_state, endgame_stats } from "../../shared/types";
+import { AnimatePresence, motion } from 'motion/react';
 
 type status = "ongoing" | "last_card" | "finished_game" | null;
 
-interface endgame_stats{
-    player_name:string,
-    point_cards:number,
-    point_gold:number,
-    point_settebello:number,
-    point_settanta:number,
-    point_scopa:number
-}
-
 export default function Game() {
 
-   let [nickname,setNickname] = React.useState<string>()
+  let [nickname,setNickname] = React.useState<string>()
   
-     React.useEffect(()=> {
+  React.useEffect(()=> {
       async function loadNickname() {
-          setNickname(await info_cookie())
+          setNickname(await Nickname_From_Cookie());
       }
-       loadNickname()
+
+      loadNickname();
     }
-    ,[]);
+  ,[]);
 
   const socketInstance = React.useRef<Socket>(null);
-  let [messagesend,setmessagesend] = React.useState('');
-  let [lista,setlista] = React.useState<Boolean | null>(true);
-  let [rooms, setrooms] = React.useState<RoomData[]>();
+  let [messagesend, setmessagesend] = React.useState('');
+  let [list, set_list] = React.useState<Boolean | null>(true);
+  let [rooms, set_rooms] = React.useState<RoomData[]>();
 
   let [game_status, set_game_status] = React.useState<status>(null)
 
   let [selectedroom, setselectedroom] = React.useState<string>("");
   let [state_table, set_state_table] = React.useState<table_state>();
   let [state_hand, set_state_hand] = React.useState<player_state>();
-  let [notification, setNotification] = React.useState<string>("");
+  let [notification, set_notification] = React.useState<string>("");
 
   let [end_game_player, set_end_game_player] = React.useState<endgame_stats>();
   let [end_game_adversary, set_end_game_adversary] = React.useState<endgame_stats>();
 
-  let [esito_player,set_esito_player] = React.useState<string>("");
-  let [esito_adversary,set_esito_adversary] = React.useState<string>("");
+  let [final_result_player,set_final_result_player] = React.useState<string>("");
+  let [final_result_adversary,set_final_result_adversary] = React.useState<string>("");
 
-  const navigate = useNavigate()
+  const navigate = useNavigate();
     
   let socket:any = null
     React.useEffect(() => { 
       if(!socketInstance.current)
       {
-        socket = io('ws://localhost:3000')
-        socketInstance.current = socket
+        socket = io('ws://localhost:3000');
+        socketInstance.current = socket;
   
-        //Questi sono eventi in cui il client rimane in ascolto in caso di emit da parte del server
+        //Eventi che possono essere richiamati dal server
         socket.on('connect', () => {
-          console.log("connected")
-          socket.emit("update_list")
+          console.log("connected");
+          socket.emit("update_list");
         })
 
         socket.on("connect_error", (err:any) => {
-          // the reason of the error, for example "xhr poll error"
+          //Motivo dell'errore
           console.log(err.message);
-
-          // some additional description, for example the status code of the initial HTTP response
+          //Descrizioni supplementari sull'errore
           console.log(err.description);
-
-          // some additional context, for example the XMLHttpRequest object
+          //altre info sul contesto dell'errore
           console.log(err.context);
         });
 
         socket.on('throw_exception',(error_message:string) => {
-          alert(error_message)
-          console.log(error_message)
-          //process.exit(1);
+          alert(error_message);
+          console.log(error_message);
         })
 
         socket.on("updated_list", (list:any) => {
           let jsonedlist = JSON.parse(list);
-          setrooms(jsonedlist);
+          set_rooms(jsonedlist);
         })
         
         socket.on('join_event_complete',(message:string) => {
-          setlista(false);
+          set_list(false);
           alert(message);
           set_game_status("ongoing");
         })
 
-        socket.on('messageinroom_adversary', (message:any) => {
-          setlista(false);
+        socket.on('message_to_opponent', (message:any) => {
+          set_list(false);
           alert(message);
           set_game_status("ongoing");
         })
         
         socket.on('popup_event', (message:string) => {
-         setNotification(message);
+         set_notification(message);
          setTimeout(()=>{
-          setNotification("");
+          set_notification("");
          },2500)
         })
         
-        //aggiorna lo stato del tavolo
+        //Aggiorna lo stato del tavolo
         socket.on("update_game_table", (new_state:table_state) => {
            set_state_table(new_state);
         })
 
-        //aggiorna lo stato della mano di tutti
+        //Aggiorna lo stato della mano di tutti
         socket.on("update_game_hand", (new_state:player_state) => {
           set_state_hand(new_state);
         })
 
-        //gestione disconnessione dell'altro giocatore
+        //Gestione disconnessione dell'altro giocatore
         socket.on("game_disconnection", (message:string) => {
           alert(message);
           navigate("/");
@@ -161,19 +120,20 @@ export default function Game() {
           },2000);
         })
 
-        //gestione punti, devo mettere anche la navigazione alla pagina principale
-        socket.on("finish_game", (first_stat:endgame_stats, second_stat:endgame_stats, esito1:string, esito2:string) => {
+        //Gestione punti, devo mettere anche la navigazione alla pagina principale
+        socket.on("finish_game", (first_stat:endgame_stats, second_stat:endgame_stats, final_result1:string, final_result2:string) => {
           try{
+            //Per i punteggi
             set_end_game_player(first_stat);
             set_end_game_adversary(second_stat);
-            set_esito_player(esito1);
-            set_esito_adversary(esito2);
+            //Per chi ha vinto o perso
+            set_final_result_player(final_result1);
+            set_final_result_adversary(final_result2);
 
-            setlista(null);
+            set_list(null);
           }catch(err){
             console.log(err);
           }
-        
         })
 
         socket.on('disconnect', () => {
@@ -188,42 +148,41 @@ export default function Game() {
       }, []);
     
     //comandi per la stanza e il gioco
-    const CreaStanza = async (e: React.MouseEvent) => {
+    const CreateRoom = async (e: React.MouseEvent) => {
       e.preventDefault();
       socketInstance.current!.emit("create_room", messagesend, nickname)
       setselectedroom(messagesend)
     }
 
-    const EntraStanza = async (e: React.MouseEvent, room_name:string) => {
+    const JoinRoom = async (e: React.MouseEvent, room_name:string) => {
       e.preventDefault();
       socketInstance.current!.emit("join_room", room_name, nickname);
       setselectedroom(room_name);
     }
 
-    const EliminaStanza = async (e:React.MouseEvent) =>{
+    const DeleteRoom = async (e:React.MouseEvent) =>{
       e.preventDefault();
       socketInstance.current!.emit("delete_room");
     }
 
-    const reloadlist = async (e: React.MouseEvent) => {
+    const Reloadlist = async (e: React.MouseEvent) => {
       e.preventDefault();
       socketInstance.current!.emit("update_list");
     }
 
     //il giocatore manda il nome della stanza in cui si trova 
-    const GiocaCarta = async (e: React.MouseEvent, movement:string, selected_cards?:string) => {
+    const PlayCard = async (e: React.MouseEvent, movement:string, selected_cards?:string) => {
       e.preventDefault();
       socketInstance.current!.emit("play_card", selectedroom, movement, selected_cards);
     }
 
-    const UltimaCarta = async () => {
+    const LastCardEvent = async () => {
       set_game_status("finished_game");
-      console.log("Stato Attuale: " + game_status);
       socketInstance.current!.emit("finished_game", selectedroom);
     }
-    
-
-  if(lista)
+  
+  
+  if(list)
   {
         return (
           <div className='list-page'>
@@ -231,7 +190,7 @@ export default function Game() {
             <div className='room-options'>
               <div className='room-controls'>
                 <input value={messagesend} className="testo" type="text" placeholder='Inserisci nome della stanza che vuoi creare' onChange={(e) => setmessagesend(e.target.value)}/>
-                <button onClick={CreaStanza} className='all-buttons'>Crea Stanza</button>
+                <button onClick={CreateRoom} className='all-buttons'>Crea Stanza</button>
               </div>
               <div className='list-container'>
                 <table className='table-room'>
@@ -240,16 +199,16 @@ export default function Game() {
                       <th>Nome Stanza</th>
                       <th>Creata dal giocatore</th>
                       <th>Posti Disponibili</th>
-                      <th><button onClick={reloadlist} className='button-reload'/></th>
+                      <th><button onClick={Reloadlist} className='button-reload'/></th>
                     </tr>
                   </thead>
                   <tbody>
-                    <ListItem roomslist = {rooms} joinCallback = {EntraStanza}/>
+                    <ListItem roomslist = {rooms} joinCallback = {JoinRoom}/>
                   </tbody>
                   <tfoot></tfoot>
                 </table>
               </div>
-               <button className='all-buttons' onClick={EliminaStanza}>
+               <button className='all-buttons' onClick={DeleteRoom}>
                 Elimina Stanza Creata 
               </button>
             </div>
@@ -259,7 +218,7 @@ export default function Game() {
           </div> 
         )
   }
-  else if(lista == false)
+  else if(list == false)
   {
       return (
         <div>
@@ -279,12 +238,12 @@ export default function Game() {
               }
             </AnimatePresence>
           </div>
-            <Grid table_card = {state_table} player_hand = {state_hand} game_status = {game_status} playcardCallback={GiocaCarta} lastcardCallback = {UltimaCarta}/>
+            <Grid table_card = {state_table} player_hand = {state_hand} game_status = {game_status} playcardCallback={PlayCard} lastcardCallback = {LastCardEvent}/>
         </div>
       )
    }
 
-  if(end_game_player && end_game_adversary && game_status === "finished_game" && lista == null)
+  if(end_game_player && end_game_adversary && game_status === "finished_game" && list == null)
   {
     return(
       <div className='list-page'>
@@ -298,7 +257,7 @@ export default function Game() {
             <tbody>
               <tr>
                 <td>{end_game_player.player_name}</td>
-                <td/>
+                <td>Giocatori</td>
                 <td>{end_game_adversary.player_name}</td>
               </tr>
               <tr>
@@ -327,19 +286,16 @@ export default function Game() {
                 <td>{end_game_adversary.point_scopa}</td>
               </tr>
               <tr>
-                <td>{esito_player}</td>
+                <td>{final_result_player}</td>
                 <td className='point-type final-point-type'>Risultato</td>
-                <td>{esito_adversary}</td>
+                <td>{final_result_adversary}</td>
               </tr>
             </tbody>
             <tfoot></tfoot>
           </table>
-
           <button className='all-buttons' onClick={() => navigate("/")}>Torna alla home</button>
         </div>
-        
       </div>
     )
   }
 }
-

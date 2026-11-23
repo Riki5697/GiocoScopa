@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
 
 class CryptoUtils {
-    private static readonly salt = 15;
-    //encrypt password
+    private static readonly rounds = 12;
+    
+    //Hash della Password
     public static async hashPassword(password: string): Promise<string> {
-        return await bcrypt.hash(password, this.salt);
+        return await bcrypt.hash(password, this.rounds);
     }
 
     public static async comparePassword(password: string, hashedPassword: string): Promise<boolean> {

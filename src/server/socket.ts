@@ -4,14 +4,14 @@ import { Room } from "./room_handler";
 import { Player } from "./player";
 
 let roomList = new Map<string, Room>();
-let playerList = new Map<string, Player>();
+let playerList = new Map<string, Player>(); //tengo lista di tutti i player per controllare se sono giocatori
 
 export default function connectionWebsocket(io:any){
     
     io.on('connect', (socket:Socket) => {
-       console.log('a user connected: '+ socket.id);
+       console.log('Utente Connesso: '+ socket.id);
        
-        //eventi creazione e join rooom
+        //Creazione stanza
         socket.on('create_room', (name_room:string, nickname:string) => { 
             let choicedRoom = roomList.get(name_room);
             if(!(choicedRoom || isEmptyString(name_room) || isRoomExist(nickname)))
@@ -23,15 +23,16 @@ export default function connectionWebsocket(io:any){
                 socket.join(name_room);
             }
             else{
-                socket.emit("throw_exception", "Non puoi creare una stanza con quel nome")
+                socket.emit("throw_exception", "Non puoi creare una stanza con quel nome");
             }
         });
 
+        //Creazione stanza
         socket.on('join_room', async (name_room:string, nickname:string) => {
             let choicedRoom = roomList.get(name_room);
             let control_join_id = true;
             
-           let all_inforoom = await io.in(choicedRoom?.name).fetchSockets();
+            let all_inforoom = await io.in(choicedRoom?.name).fetchSockets();
             let count_socket = 0;
             for (const nextsocket of all_inforoom) {
                 count_socket++;
@@ -46,7 +47,7 @@ export default function connectionWebsocket(io:any){
                 { 
                     socket.join(choicedRoom.name);
                     socket.emit("join_event_complete", "sei entrato nella stanza: " + choicedRoom.name);
-                    socket.to(choicedRoom.name).emit("messageinroom_adversary",  "Nuovo sfidante entrato in stanza: "+ nickname);
+                    socket.to(choicedRoom.name).emit("message_to_opponent",  "Nuovo sfidante entrato in stanza: "+ nickname);
                     
                     //la partita inizia quando si connette l'altro giocatore e arriva il messaggio di avvenuta entrata
                     choicedRoom.gamestate.init();
@@ -82,7 +83,7 @@ export default function connectionWebsocket(io:any){
         })
 
         socket.on('update_list', () => {
-            socket.emit("updated_list", JSONroomMap(roomList));
+            socket.emit("updated_list", JSONroomMap());
         })
 
         socket.on('play_card', async (room_name:string, movement:string, selected_cards:string) =>{
@@ -93,7 +94,7 @@ export default function connectionWebsocket(io:any){
             {
                 let all_inforoom = await io.in(choicedRoom.name).fetchSockets();
                 let count_socket = 0;
-                for (const nextsocket of all_inforoom) {
+                for (const temp of all_inforoom) {
                     count_socket++;
                 }
 
@@ -102,36 +103,22 @@ export default function connectionWebsocket(io:any){
                     let response = choicedRoom.gamestate.dothemove(socket.id,movement,selected_cards);
                     if(!response)
                     {
+                        //in base a chi fa la mossa restituisco i rispettivi stati
                         let newTableState = choicedRoom.gamestate.table_state();
                         let adversaryState = choicedRoom.gamestate.otherstate(socket.id);
                         let playerState = choicedRoom.gamestate.newstate(socket.id);
 
-                        //devo aggiornare gli stati in modo da prendere i player corretti
                         socket.to(choicedRoom.name).emit('update_game_hand', (adversaryState));
-                        //player2, do le sue carte e lo stato dell'avversario player1
                         socket.emit('update_game_hand', (playerState));
                         io.to(choicedRoom.name).emit('update_game_table', (newTableState));
-
-                        console.log("Stato_tavolo: " + JSON.stringify(newTableState))
-                        console.log("Stato_giocatore che tira la carta: " + JSON.stringify({
-                                        isCapturedPlayer: playerState.isCapturedPlayer,
-                                        isCapturedAdversary: playerState.isCapturedAdversary
-                                    }))
-                        console.log("Stato_giocatore che vede la mossa: " + JSON.stringify({
-                                        isCapturedPlayer: adversaryState.isCapturedPlayer,
-                                        isCapturedAdversary: adversaryState.isCapturedAdversary,
-                                        player_taken_cards: playerState.taken_cards
-                                    }))
-
-                        console.log("---------------------------------------------------------------------------")
-                        
-                        //per gestire un evento di scopa
+                      
+                        //Per gestire un evento di scopa
                         if(choicedRoom.gamestate.table.length == 0 && choicedRoom.gamestate.info_game !== "Finita")
                         {
                             io.to(choicedRoom.name).emit("popup_event", "SCOPA!");
                         }
 
-                        //non e' conteggio_punti ma devo restituire le info su chi ha vinto/perso o pareggiato
+                        //Comunico ai player che la partita è Finita
                         if(choicedRoom.gamestate.info_game === "Finita")
                         {   
                             choicedRoom.gamestate.last_card_played();
@@ -141,6 +128,12 @@ export default function connectionWebsocket(io:any){
                             
                             io.to(choicedRoom.name).emit("last_state", choicedRoom.gamestate.table_state());
                             io.to(choicedRoom.name).emit("popup_event", "Partita Finita!");
+                        }
+
+                        //L'ultima scopa non vale
+                        if(choicedRoom.gamestate.table.length == 0 && choicedRoom.gamestate.info_game !== "Finita")
+                        {
+                            io.to(choicedRoom.name).emit("popup_event", "SCOPA!");
                         }
                     }
                     else
@@ -166,8 +159,8 @@ export default function connectionWebsocket(io:any){
                 for (const nextsocket of all_inforoom) {
                     if(nextsocket.id !== socket.id)
                     {
-                        let stat_player1 = playerList.get(socket.id)!.conteggio_punti();
-                        let stat_player2 = playerList.get(nextsocket.id)!.conteggio_punti();
+                        let stat_player1 = playerList.get(socket.id)!.Point_Counter();
+                        let stat_player2 = playerList.get(nextsocket.id)!.Point_Counter();
                         
                         let player1_final_result = await choicedRoom.confronto_punti(stat_player1,stat_player2);
                         let player2_final_result = await choicedRoom.confronto_punti(stat_player2,stat_player1);
@@ -185,16 +178,17 @@ export default function connectionWebsocket(io:any){
         });
 
         //disconnessione singolo utente
-        socket.on('disconnect', (something:any) => {
+        socket.on('disconnect', () => {
             playerList.delete(socket.id);
-            console.log('user disconnected');
+            console.log('Utente Disconnesso: ' + socket.id);
         });
     });
 }
 
+//Funzioni per verificare se il nome è stato
 function isEmptyString(str: string){
     if(str && str.length > 0)
-        return false
+        return false;
 
     return true;
 }
@@ -203,17 +197,14 @@ function isRoomExist(nickname: string):string|null {
     for(let rooms of Array.from(roomList.values()))
     {
         if(rooms.creator_nickname == nickname)
-        {
-            //console.log("esiste: " + rooms.creator_nickname);
             return rooms.name;
-        }
     }
     return null;
 }
 
-function JSONroomMap(room_map:Map<string,Room>){
-    //costruisco una map solo con le informazioni sulla stanza
-    let temp_map = Array.from(room_map.entries()).map(([name_room, room]) => {
+//Creo la lista delle stanze con le informazioni che voglio inviare
+function JSONroomMap(){
+    let temp_map = Array.from(roomList.entries()).map(([name_room, room]) => {
             return {
                 name: name_room,
                 roomsize: room.roomsize,

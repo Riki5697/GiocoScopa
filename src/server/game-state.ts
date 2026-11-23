@@ -1,32 +1,6 @@
 import { Player } from "./player";
 
-interface Card_info{
-    suit:string;
-    number:number;
-}
-
-interface table_state{
-    tables : Card_info[],
-    decks  : number,
-    card_played?: Card_info
-}
-
-interface player_state{
-    taken_cards : number,
-    hand_cards : Card_info[],
-
-    adversary_cards : number,
-    adversary_taken_cards:number,
-
-    adversary_dealer: boolean,
-    player_dealer :boolean,
-
-    isCapturedPlayer: boolean,
-    isCapturedAdversary: boolean,
-
-    adversary_scopa_cards:Card_info[],
-    player_scopa_cards:Card_info[]
-}
+import type { Card_info, table_state, player_state } from "../shared/types";
 
 export class gamestate{
     public player1:Player;
@@ -96,26 +70,25 @@ export class gamestate{
         }
 
         this.give_cards_to_player();
-        /**
-         * COMANDO DI TESTING */
-            this.deck = [];
-         /**/
+        //this.deck = [];
         this.info_game = "in corso";
     }
 
-    //ogni qualvolta finiscono le carte nelle mani dei giocatori richiamo questa funzione
+    //Questa funzione distribuisce le carte ai giocatori
     public give_cards_to_player(){
+        let player_dealer = (this.player1.card_dealer === true) ? this.player1 : this.player2;
+        let otherplayer = (player_dealer === this.player1) ? this.player2! : this.player1;
         if(this.deck.length > 0)
         {
             for(let i = 0; i < 3; i++)
             {
-                let shifted_card_player1 = this.deck.shift()
+                let shifted_card_player1 = this.deck.shift();
                 if(shifted_card_player1)
-                    this.player1.player_hand.push(shifted_card_player1)
+                    otherplayer.player_hand.push(shifted_card_player1);
                 
-                let shifted_card_player2 = this.deck.shift()
+                let shifted_card_player2 = this.deck.shift();
                 if(shifted_card_player2)
-                    this.player2!.player_hand.push(shifted_card_player2)
+                     player_dealer!.player_hand.push(shifted_card_player2);
             }
         }
     }
@@ -138,8 +111,6 @@ export class gamestate{
     }
 
     public last_card_played (){  
-
-        //TODO: Sistemare la presa delle ultime carte
         if(this.deck.length == 0 && this.player1.player_hand.length == 0 && this.player2!.player_hand.length == 0)
         {
             if(this.table.length > 0)
@@ -205,7 +176,7 @@ export class gamestate{
         throw new Error("invalid player");
     }
 
-    //gestisce la mossa
+    //Gestisce la mossa eff
     public dothemove(id_player:string, movement:string, selected_cards:string){
         let playermove:Player|undefined = this.searchplayerbyID(id_player);
         let otherplayer:Player|undefined = (playermove === this.player1) ? this.player2 : this.player1;
@@ -214,21 +185,20 @@ export class gamestate{
         {
             const newJSONmove = JSON.parse(movement);
             
-            //poi si estra dalla mano del giocatore la carta scelta e la si sistema
+            //Cerco la carta nella mano
             const result = playermove.player_hand.find(card => card.number === newJSONmove.number && card.suit === newJSONmove.suit)
             if(result){
-                //prendo le carte oppure metto la carta sul tavolo
+                //Gestisco tutte le azioni
                 return this.controlmove_takecard(result,playermove,otherplayer, selected_cards)
             }
             else
-                return "Carta non Valida!"
-            
+                return "Carta non Valida!";
         }
         else
-            return("NON E' IL TUO TURNO");
+            return("Non e' il tuo turno!");
     }
 
-    public controlmove_takecard(result:Card_info, player:Player,otherplayer:Player, selected_cards?:string){
+    private controlmove_takecard(result:Card_info, player:Player,otherplayer:Player, selected_cards?:string){
         const take_card = this.table.find(card => card.number === result.number);
         let valori_possibili = this.all_possible_move().find(card => card === result.number);
         let num_cards = 0;
@@ -280,7 +250,7 @@ export class gamestate{
                 otherplayer.isCaptured = false;
             }
             else
-                return("Mossa non valida")
+                return("Mossa non valida");
         }
         else if(valori_possibili && selected_cards)
         {
@@ -340,47 +310,47 @@ export class gamestate{
         return null;
     }
 
-    public all_possible_move()
+    private all_possible_move()
     {
-        let somma = 0;
+        let sum = 0;
 
-        let valori_possibili:number[] = [];
-        let valori_tavolo = this.table.map((card) => card.number).sort((a,b) => a - b);
+        let possible_values:number[] = [];
+        let table_values = this.table.map((card) => card.number).sort((a,b) => a - b);
 
-        for(let i = 0; i < valori_tavolo.length; i++)
+        for(let i = 0; i < table_values.length; i++)
         {
-            somma =  valori_tavolo[i];
-            if(somma < 10) 
+            sum =  table_values[i];
+            if(sum < 10) 
             {
-                for(let j=i+1; j < valori_tavolo.length; j++)
+                for(let j=i+1; j < table_values.length; j++)
                 {
-                    somma += valori_tavolo[j];
+                    sum += table_values[j];
 
-                    if(somma <= 10)
+                    if(sum <= 10)
                     {
-                        valori_possibili.push(somma)
-                        let somma_prec = somma;
+                        possible_values.push(sum)
+                        let prev_sum = sum;
 
-                        for(let k = j+1; k < valori_tavolo.length; k++)
+                        for(let k = j+1; k < table_values.length; k++)
                         {
-                             if(somma + valori_tavolo[k] > 10)
-                                somma = somma_prec;
-                            if(somma + valori_tavolo[k] <= 10){
-                                somma += valori_tavolo[k];
-                                valori_possibili.push(somma)
+                            if(sum + table_values[k] > 10)
+                                sum = prev_sum;
+                            if(sum + table_values[k] <= 10){
+                                sum += table_values[k];
+                                possible_values.push(sum)
                             }
                         }
                     }
                     
-                    somma = valori_tavolo[i];
+                    sum = table_values[i];
                 }
             }
         }
         
-        return valori_possibili;
+        return possible_values;
     }
 
-    public verify_tablecard(selected_cards:Card_info[]){
+    private verify_tablecard(selected_cards:Card_info[]){
         let temp_cards:Card_info[] = [];
 
         if(selected_cards.length != 0)
@@ -408,5 +378,4 @@ export class gamestate{
 
         return cardselected;
     }
-
 }

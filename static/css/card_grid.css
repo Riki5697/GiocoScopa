@@ -1,5 +1,4 @@
 /* Gestione carte */
-
 .card-container {
   position: relative;
   width: 120px !important;
@@ -16,7 +15,6 @@
   cursor: pointer;
 }
 
-/**/
 .card-front, .card-back {
   position: absolute;
   width: 100%;
@@ -97,7 +95,6 @@
 }
 
 /* Carte al centro del tavolo e posizione del mazzo */
-/*CONTROLLARE SE SI PUO FARE COME LA PARTE PRECEDENTE*/
 
 .card-table {
   display: grid;
@@ -124,12 +121,6 @@
   border-style: solid ;
   padding: 5px;
 }
-
-/*
-  Posizione deck da cambiare in base a chi tocca mischiare il mazzo, 
-  controllare a maggior ragione se si puo' fare come la parte precedente,
-  in altri termini, non deve far parte del div in cui vi sono le carte a terra
-*/
 
 /* Lato giocatore */
 .grid-container-player {

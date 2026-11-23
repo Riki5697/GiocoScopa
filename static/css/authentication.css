@@ -1,22 +1,4 @@
-/*Register and Login page*/
-.body{
-	margin: 0;
-	padding: 0;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	min-height: 100vh;
-	color: rgb(0,0,0);
-
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-
-    rgb(var(--background-start-rgb));
-}
-
+/*Pagina di Autenticazione*/
 .temp-css{
   display: flex;
   justify-content: center;
@@ -28,9 +10,7 @@
 .main{
 	width: 350px;
 	height: 500px;
-	background: green;
 	overflow: hidden;
-	background: url("https://doc-08-2c-docs.googleusercontent.com/docs/securesc/68c90smiglihng9534mvqmq1946dmis5/fo0picsp1nhiucmc0l25s29respgpr4j/1631524275000/03522360960922298374/03522360960922298374/1Sx0jhdpEpnNIydS4rnN4kHSJtU1EyWka?e=view&authuser=0&nonce=gcrocepgbb17m&user=03522360960922298374&hash=tfhgbs86ka6divo3llbvp93mg4csvb38") no-repeat center/ cover;
 	border-radius: 10px;
 	box-shadow: 5px 20px 50px #000;
 }
@@ -62,7 +42,7 @@ input{
 	border-radius: 5px;
 }
 
-/*For Login*/
+/*Per Login*/
 .login{
 	position: relative;
 	width:  100%;
@@ -92,7 +72,7 @@ input{
   transition:.6s ease-out;
 }
 
-/*To signup*/
+/*Per la registrazione*/
 
 .signup{
 	height: 460px;
