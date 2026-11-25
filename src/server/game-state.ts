@@ -35,7 +35,7 @@ export class gamestate{
             return this.fisherYatesShuffle(temp_card);
         }
 
-    //Mischio le carte. Fonte:https://www.geeksforgeeks.org/javascript/how-to-shuffle-the-elements-of-an-array-in-javascript/
+    //Mischio le carte
     public fisherYatesShuffle(deck_card: Card_info[]) : Card_info[]{
         for (let i = deck_card.length - 1; i > 0; i--) 
         {

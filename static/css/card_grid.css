@@ -181,11 +181,9 @@
 
 .taken-cards2 .center {
   position: absolute;
-  bottom: -24px; 
+  bottom: -45px; 
   left: 50%;
   transform: translateX(-50%);
-  font-weight: bold;
-  font-size: 14px;
   color: #db2518;
 }
 

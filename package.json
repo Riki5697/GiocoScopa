@@ -1,10 +1,9 @@
 {
   "name": "giocoscopa",
   "version": "1.0.0",
-  "description": "",
+  "description": "Scopa Card Game",
   "author": "RiccardoMartinez",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
     "build-client": "esbuild --sourcemap --bundle --outfile=static/bundle.js src/client/index.tsx",
     "build-server": "mkdir build 2> NUL & esbuild --platform=node --sourcemap --bundle --outfile=build/server.js src/server/server.ts",
     "build-all": "npm run build-client && npm run build-server",
