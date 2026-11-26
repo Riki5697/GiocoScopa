@@ -58,6 +58,7 @@ See USAGE.md
 - `react`: Framework used for UI.
 - `express`: Package for handling  HTTP request from client.
 - `mysql2`: Package for updating the Database.
+- `bcryptjs`: Package for hashing passwords
 - `dotenv`: Package for implementing the environment variables.
 - `cookie-parser`: Package for managing cookies.
 - `cors`: Package for accepting connections from a single source only.
