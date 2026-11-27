@@ -50,7 +50,7 @@ export default function Game() {
     React.useEffect(() => { 
       if(!socketInstance.current)
       {
-        socket = io('ws://localhost:3000');
+        socket = io();
         socketInstance.current = socket;
   
         //Eventi che possono essere richiamati dal server

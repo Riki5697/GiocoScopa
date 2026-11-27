@@ -16,6 +16,8 @@ const port = parseInt(process.env.PORT!);
 const origin = `http://localhost:${port}`;
 const httpserver = createServer(app);
 const io = new Server(httpserver);
+
+//Avvio il socket
 connectionWebsocket(io);
 
 app.use(cors({
