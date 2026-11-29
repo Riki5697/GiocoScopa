@@ -1,5 +1,5 @@
 # SCOPA GAME
-### A game based on the famous italian card game (Correggere)
+### A game based on the famous italian card game
 The game consists of accumulating as many points as possible, which can be earned through various scoring methods:
 - Cards Point (we earn this point when we capture more cards than the opponent)
 - Gold Point (called in game Denari, we earn this if we capture more Golds than the opponent)
