@@ -25,7 +25,7 @@ git clone https://github.com/BettoMuto/GiocoScopa
 ## How to start the server and client
 
 ***Important*** <br>
-See [DATABASE.md](https://github.com/BettoMuto/GiocoScopa/blob/main/DATABASE.md)
+See [DATABASE.md](https://github.com/Riki5697/GiocoScopa/blob/main/DATABASE.md)
 
 Use the command to build the server and client:
 ```
@@ -41,7 +41,7 @@ http://localhost:3000/
 ```
 
 ## How to use
-See [USAGE.md](https://github.com/BettoMuto/GiocoScopa/blob/main/USAGE.md)
+See [USAGE.md](https://github.com/Riki5697/GiocoScopa/blob/main/USAGE.md)
 
 ## Project Structure
 - `build` This file describes the esbuild environment required to compile the client and server.
