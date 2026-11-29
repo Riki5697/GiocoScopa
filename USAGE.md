@@ -39,7 +39,7 @@ The opponent, instead, will see this:<br>
 The game begins, the player who is not the dealer will go first, in this case the opponent have the deck in his side:
 <img width="1908" height="942" alt="image" src="https://github.com/user-attachments/assets/d56cf799-fb7e-484b-bc0f-ccd136fb8812" />
 
-If there is a combination on table, in this case 5 => (2 of Swords + 3 of Cups), we must select that combination, if we will click the card without selecting any of the its in table, we will obtain this alert:<br>
+If there is a combination on table, in this case 5 => (2 of Swords + 3 of Cups), we must select that combination, if we will click the card without selecting any of its in table, we will obtain this alert:<br>
 <img width="582" height="771" alt="image" src="https://github.com/user-attachments/assets/ea8c683c-a2f3-4414-ba6c-cd87f6857ea4" /> <br>
 ***To select cards, right-click on the card on the table***
 
