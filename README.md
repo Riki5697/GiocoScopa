@@ -12,7 +12,7 @@ More info here: https://en.wikipedia.org/wiki/Scopa
 ## How to get it and set up
 Use this command to download the repository: 
 ```
-git clone https://github.com/BettoMuto/GiocoScopa
+git clone https://github.com/Riki5697/GiocoScopa
 ```
 ### After Cloning the Repository
 > ***Important*** <br>
