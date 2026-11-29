@@ -1,15 +1,16 @@
 # SCOPA GAME
 ### A game based on the famous italian card game (Correggere)
-The game consist in accumulate much points we can get through different type of point:
-- Cards Point (we get this point when we take more cards than the opponent)
-- Gold Point (called in game Denari, we can get this point get the number of Denari)
-- Settanta Point (or Primiera, to get this point we need to accumulate the much number of points based on 4 suit of the taken cards, if we get much more points of opponent, we get the single point)
+The game consists of accumulating as many points as possible, which can be earned through various scoring methods:
+- Cards Point (we earn this point when we capture more cards than the opponent)
+- Gold Point (called in game Denari, we earn this if we capture more Golds than the opponent)
+- Settanta Point (or Primiera, to earn this point, we need to accumulate the highest number of points based on the 4 suit of the taken cards, if we score more points than the opponent, we get the point)
 - Settebello Point (when we take the 7 of Gold)
-- Scopa Points (we get this point taking every card in table, if that isn't the last turn)
+- Scopa Points (To earn this point we need to capture every card in table, provided it isn't the last turn)
 
-Much Info here: https://en.wikipedia.org/wiki/Scopa
+More info here: https://en.wikipedia.org/wiki/Scopa
 
 ## How to get it and set up
+Use this command to download the repository: 
 ```
 git clone https://github.com/BettoMuto/GiocoScopa
 ```
@@ -48,10 +49,10 @@ See [USAGE.md](https://github.com/BettoMuto/GiocoScopa/blob/main/USAGE.md)
   - `css` Style sheet files.
   - `html` HTML files.
   - `img` Images used by the cards.
-- `src`: all source files.
-  - `client`: source code for the frontend (React TypeScript).
-  - `server`: source code for the HTTP and game servers (TypeScript).
-  - `shared`: source code for handling specific types.
+- `src`: All source files.
+  - `client`: Source code for the frontend (React TypeScript).
+  - `server`: Source code for the HTTP and game servers (TypeScript).
+  - `shared`: Source code for handling specific types.
 - `package.json`: NPM project file.
 
 ## Framework and Packages
