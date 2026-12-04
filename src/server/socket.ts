@@ -31,17 +31,17 @@ export default function connectionWebsocket(io:any){
         socket.on('join_room', async (name_room:string, nickname:string) => {
             let choicedRoom = roomList.get(name_room);
             let control_join_id = true;
+            const player = new Player(socket.id, nickname);
             
             let all_inforoom = await io.in(choicedRoom?.name).fetchSockets();
             let count_socket = 0;
             for (const nextsocket of all_inforoom) {
                 count_socket++;
-                if(nextsocket.id == socket.id || isAlreadyIn(socket.id, nextsocket))
+                if(nextsocket.id == socket.id || isAlreadyIn(nextsocket.id, player))
                     control_join_id = false;
             }
 
             if(choicedRoom && choicedRoom.name == name_room && choicedRoom.roomsize > 0 && control_join_id ){
-                const player = new Player(socket.id, nickname);
                 playerList.set(socket.id, player);
                 if(await choicedRoom.modifysize(player))
                 { 
@@ -62,7 +62,9 @@ export default function connectionWebsocket(io:any){
                     playerList.delete(socket.id);        
             }
             else
+            {
                 socket.emit("throw_exception", "Accesso alla stanza non consentito")
+            }
         });
 
         socket.on('delete_room', () => {
@@ -215,8 +217,8 @@ function JSONroomMap(){
     return JSON.stringify(temp_map);
 }
 
-function isAlreadyIn(socket_id: string, nextsocket: string){
-    if(playerList.get(socket_id)?.nickname == playerList.get(nextsocket)?.nickname)
+function isAlreadyIn(socket_id: string, player: Player){
+    if(playerList.get(socket_id)?.nickname === player.nickname)
         return true;
     return false;
 }
