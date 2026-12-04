@@ -36,7 +36,7 @@ export default function connectionWebsocket(io:any){
             let count_socket = 0;
             for (const nextsocket of all_inforoom) {
                 count_socket++;
-                if(nextsocket.id == socket.id)
+                if(nextsocket.id == socket.id || isAlreadyIn(socket.id, nextsocket))
                     control_join_id = false;
             }
 
@@ -214,3 +214,10 @@ function JSONroomMap(){
 
     return JSON.stringify(temp_map);
 }
+
+function isAlreadyIn(socket_id: string, nextsocket: string){
+    if(playerList.get(socket_id)?.nickname == playerList.get(nextsocket)?.nickname)
+        return true;
+    return false;
+}
+
